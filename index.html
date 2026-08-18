@@ -1,0 +1,4179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>YOYO LAB ∞</title>
+<style>
+*{box-sizing:border-box}
+html,body{
+margin:0; width:100%; height:100%; overflow:hidden;
+background:#02040b; color:#fff; font-family:system-ui,Arial,sans-serif
+}
+canvas{
+position:fixed; inset:0; width:100%; height:100%;
+display:block; touch-action:none
+}
+.panel{
+position:fixed; z-index:10;
+background:rgba(7,14,34,.78);
+border:1px solid rgba(255,255,255,.12);
+backdrop-filter:blur(12px);
+border-radius:16px;
+box-shadow:0 12px 40px rgba(0,0,0,.45)
+}
+#stats{ left:10px; top:10px; width:230px; padding:12px; font-size:13px }
+.title{ font-size:20px; font-weight:900; margin-bottom:8px }
+.row{ display:flex; justify-content:space-between; margin:4px 0; color:#aab8d8 }
+.row b{ color:white }
+.bar{
+height:6px; margin:6px 0; border-radius:20px; overflow:hidden;
+background:#111b35
+}
+.fill{ height:100%; width:0 }
+#power{background:#60a5fa}
+#tensionBar{background:#ff5eac}
+#spinBar{background:#a78bfa}
+#buttons{
+right:10px; top:10px; padding:7px;
+display:flex; flex-direction:column; gap:6px
+}
+button{
+border:1px solid rgba(255,255,255,.12);
+background:#18294a; color:white; border-radius:10px;
+padding:9px 12px; cursor:pointer; font-weight:700
+}
+button:hover{ background:#294777 }
+button:active{ transform:scale(.95) }
+#devBtn{ display:none }
+#moreBtn{ display:none; position:fixed; z-index:30; right:10px; top:10px }
+#hint{
+left:50%; bottom:10px; transform:translateX(-50%);
+padding:9px 14px; font-size:12px; color:#b8c5df; text-align:center; white-space:nowrap
+}
+#msg{
+position:fixed; z-index:100; left:50%; top:50%;
+transform:translate(-50%,-50%) scale(.6); opacity:0; pointer-events:none;
+transition:.2s; font-size:30px; font-weight:1000;
+text-shadow:0 0 25px #6cf; white-space:nowrap
+}
+#msg.show{ opacity:1; transform:translate(-50%,-50%) scale(1) }
+.modal{
+position:fixed; inset:0; z-index:50; display:none; place-items:center;
+background:rgba(0,0,0,.72); backdrop-filter:blur(8px)
+}
+.box{
+width:min(1000px,94vw); max-height:90vh; overflow:auto;
+padding:18px; border-radius:22px; background:#091125;
+border:1px solid rgba(255,255,255,.13)
+}
+.head{ display:flex; justify-content:space-between; align-items:center }
+.head h2{ margin:0 }
+.close{ width:38px; height:38px; padding:0 }
+.grid{
+display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+gap:10px
+}
+.item{
+padding:11px; text-align:center; border-radius:15px;
+background:#101a30; border:1px solid rgba(255,255,255,.08)
+}
+.preview{
+width:78px; height:78px; margin:auto; border-radius:14px;
+display:grid; place-items:center; font-size:38px;
+background:#050816; border:1px solid rgba(255,255,255,.1)
+}
+.item h3{ margin:7px 0 3px; font-size:15px }
+.item p{ margin:3px 0 8px; font-size:12px; color:#8ea2c9 }
+.tabs{ display:flex; gap:7px; margin:12px 0 }
+.tabs button{ flex:1 }
+.active{ background:#4169a5 }
+input{
+width:100%; padding:13px; border-radius:10px;
+border:1px solid rgba(255,255,255,.15); background:#050816; color:white;
+outline:none; font-size:16px; text-align:center
+}
+#capsule{
+width:145px; height:145px; margin:18px auto; border-radius:50%;
+display:grid; place-items:center; font-size:62px;
+background:radial-gradient(circle,#526db5,#10182f 65%,#050816);
+border:5px solid #7189d8; box-shadow:0 0 45px #668cff66
+}
+.spin{ animation:spin .35s linear infinite!important }
+@keyframes spin{ to{transform:rotate(360deg)} }
+
+/* =========================================================
+MOBILE MORE MENU
+========================================================= */
+#mobileMore{ z-index:60 }
+.mobileMoreBox{ width:min(680px,94vw); max-height:88vh; overflow:auto }
+.mobileMoreContent{
+display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,.72fr);
+gap:12px; margin-top:14px; align-items:start
+}
+#mobileStats, #mobileButtons{ min-width:0 }
+
+/* 더보기 안으로 들어간 실제 상태창 */
+#mobileStats #stats{
+position:static!important; left:auto!important; top:auto!important;
+width:100%!important; margin:0; box-shadow:none;
+background:rgba(7,14,34,.9)
+}
+/* 더보기 안으로 들어간 실제 버튼 패널 */
+#mobileButtons #buttons{
+position:static!important; right:auto!important; top:auto!important;
+width:100%!important; padding:0; margin:0; background:none; border:none;
+box-shadow:none; backdrop-filter:none
+}
+#mobileButtons #buttons button{ width:100%; min-height:44px }
+
+.mobileMoreHint{
+margin-top:12px; padding:9px 11px; border-radius:12px;
+background:#050816; border:1px solid rgba(255,255,255,.08);
+color:#8ea2c9; font-size:11px; text-align:center
+}
+
+/* =========================================================
+MOBILE
+========================================================= */
+@media(max-width:600px){
+/* 모바일 평상시에는 상태창/버튼 숨김
+실제 DOM은 더보기 안에 들어가 있음 */
+body.mobile-menu-closed #stats,
+body.mobile-menu-closed #buttons{ display:none }
+
+#moreBtn{ display:block }
+#moreBtn{
+padding:11px 15px; border-radius:12px;
+background:rgba(24,41,74,.94); border:1px solid rgba(255,255,255,.18);
+box-shadow:0 8px 25px rgba(0,0,0,.35); font-size:14px
+}
+
+#hint{ width:calc(100% - 20px); white-space:normal; line-height:1.5 }
+
+.mobileMoreBox{ padding:14px; border-radius:18px }
+.mobileMoreContent{
+grid-template-columns:minmax(0,1fr) minmax(145px,.7fr); gap:9px
+}
+#mobileStats #stats{ font-size:11px; padding:10px; border-radius:14px }
+#mobileStats .title{ font-size:16px }
+#mobileButtons #buttons{ gap:7px }
+#mobileButtons #buttons button{ font-size:12px; padding:10px 7px }
+}
+
+/* 작은 모바일 */
+@media(max-width:390px){
+.mobileMoreContent{ grid-template-columns:1fr }
+#mobileButtons #buttons{
+display:grid; grid-template-columns:1fr 1fr; gap:7px
+}
+#mobileButtons #buttons button{ min-height:42px }
+.mobileMoreBox{ max-height:90vh }
+}
+
+/* PC에서는 더보기 완전 숨김 */
+@media(min-width:601px){
+#mobileMore{ display:none!important }
+#moreBtn{ display:none!important }
+}
+
+/* =========================================================
+ORIGINAL MOBILE PANEL SAFETY
+========================================================= */
+@media(max-width:600px){
+#stats, #buttons{
+/* body에 남아있는 순간 화면을 덮지 않도록 처리 */
+transition:none
+}
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="stats" class="panel">
+<div class="title">🪀 YOYO LAB ∞</div>
+<div class="row"><span>상태</span><b id="state">READY</b></div>
+<div class="row"><span>회전</span><b id="rpm">0 RPM</b></div>
+<div class="row"><span>속도</span><b id="speed">0</b></div>
+<div class="row"><span>장력</span><b id="tension">0%</b></div>
+<div class="row"><span>점수</span><b id="score">0</b></div>
+<div class="row"><span>콤보</span><b id="combo">0</b></div>
+<div class="row"><span>코인</span><b id="coins">0 🪙</b></div>
+<div class="bar"><div id="power" class="fill"></div></div>
+<div class="bar"><div id="tensionBar" class="fill"></div></div>
+<div class="bar"><div id="spinBar" class="fill"></div></div>
+</div>
+
+<div id="buttons" class="panel">
+<button id="resetBtn">↻ 리셋</button>
+<button id="shopBtn">🛒 커스터마이즈</button>
+<button id="limitedBtn">⏳ 한정 상점</button>
+<button id="gachaBtn">🎰 이펙트 뽑기</button>
+<button id="codeBtn">🔑 게임 코드</button>
+<button id="devBtn">🛠️ 개발자</button>
+<button id="dailyBtn">🎁 출석</button>
+</div>
+
+<!-- MOBILE MORE BUTTON -->
+<button id="moreBtn">☰ 더보기</button>
+
+<!-- MOBILE MORE -->
+<div id="mobileMore" class="modal">
+<div class="box mobileMoreBox">
+<div class="head">
+<h2>☰ YOYO LAB 메뉴</h2>
+<button class="close" id="moreClose">✕</button>
+</div>
+<div class="mobileMoreContent">
+<div id="mobileStats"></div>
+<div id="mobileButtons"></div>
+</div>
+<div class="mobileMoreHint">📱 상태창과 게임 메뉴를 여기서 관리할 수 있어</div>
+</div>
+</div>
+
+<div id="hint" class="panel">
+🖱️ 요요를 잡고 아래로 드래그 → 놓기 · ↑ / Space 회수 · R 리셋
+</div>
+
+<div id="msg"></div>
+
+<!-- CODE -->
+<div id="codeModal" class="modal">
+<div class="box" style="width:min(430px,92vw);text-align:center">
+<h2>🎮 GAME CODE</h2>
+<p style="color:#9fb0d2">게임 코드를 입력하세요</p>
+<input id="gameCode" type="text" placeholder="코드 입력..." autocomplete="off">
+<br><br>
+<button id="codeSubmit">✓ 확인</button>
+<button id="codeClose">닫기</button>
+<div id="codeResult" style="margin-top:12px;color:#9fb0d2"></div>
+</div>
+</div>
+
+<!-- SHOP -->
+<div id="shopModal" class="modal">
+<div class="box">
+<div class="head">
+<h2>🛒 YOYO LAB CUSTOMIZE</h2>
+<button class="close" id="shopClose">✕</button>
+</div>
+<p>보유 코인: <b id="shopCoins">0</b> 🪙</p>
+<div class="tabs">
+<button id="bgTab" class="active">🌌 배경</button>
+<button id="skinTab">🪀 형태</button>
+<button id="fxTab">✨ 이펙트</button>
+</div>
+<div id="shopGrid" class="grid"></div>
+</div>
+</div>
+
+<!-- LIMITED SHOP -->
+<div id="limitedModal" class="modal">
+<div class="box">
+<div class="head">
+<h2>⏳ LIMITED SHOP</h2>
+<button class="close" id="limitedClose">✕</button>
+</div>
+<p>기간 한정 아이템만 판매합니다.</p>
+<p>보유 코인: <b id="limitedCoins">0</b> 🪙</p>
+<div id="limitedGrid" class="grid"></div>
+</div>
+</div>
+
+<!-- GACHA -->
+<div id="gachaModal" class="modal">
+<div class="box" style="width:min(450px,92vw);text-align:center">
+<h2>🎰 EFFECT CAPSULE</h2>
+<p>1회 <b>500 🪙</b></p>
+<div id="capsule">?</div>
+<div id="gachaResult">이펙트 하나를 뽑아봐!</div>
+<br>
+<button id="rollBtn">🎰 500 🪙 뽑기</button>
+<button id="gachaClose">닫기</button>
+</div>
+</div>
+
+<!-- DEV -->
+<div id="devModal" class="modal">
+<div class="box">
+<div class="head">
+<h2>🛠️ DEVELOPER PANEL</h2>
+<button class="close" id="devClose">✕</button>
+</div>
+<p style="color:#9fb0d2">개발자 전용 테스트 기능</p>
+<div class="grid">
+<div class="item">
+<div class="preview">🪙</div>
+<h3>코인 지급</h3>
+<button onclick="giveCoins(100000)">+100K</button>
+<button onclick="giveCoins(100000000)">+100M</button>
+</div>
+<div class="item">
+<div class="preview">✨</div>
+<h3>모든 이펙트</h3>
+<button onclick="unlockAllEffects()">⚡ 전부 획득</button>
+</div>
+<div class="item">
+<div class="preview">🌌</div>
+<h3>모든 배경</h3>
+<button onclick="unlockAllBackgrounds()">🌌 전부 획득</button>
+</div>
+<div class="item">
+<div class="preview">🪀</div>
+<h3>모든 형태</h3>
+<button onclick="unlockAllSkins()">🪀 전부 획득</button>
+</div>
+<div class="item">
+<div class="preview">👑</div>
+<h3>올인원</h3>
+<button onclick="unlockEverything()">ALL UNLOCK</button>
+</div>
+<div class="item">
+<div class="preview">💰</div>
+<h3>코인 MAX</h3>
+<button onclick="S.coins=999999999;save();refreshUI();msg('💰 COIN MAX!')">MAX</button>
+</div>
+<div class="item">
+<div class="preview">🔒</div>
+<h3>개발자 잠금</h3>
+<button onclick="lockDeveloper()">LOCK</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- RESET -->
+<div id="resetModal" class="modal">
+<div class="box" style="width:min(430px,92vw);text-align:center">
+<h2>⚠️ 계정 초기화</h2>
+<p style="color:#9fb0d2">코인, 점수, 구매한 배경, 형태, 이펙트가 모두 초기화돼.</p>
+<button id="confirmReset" style="background:#8b2535">🗑️ 정말 초기화</button>
+<button id="cancelReset">취소</button>
+</div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+CANVAS
+========================================================= */
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d",{alpha:false});
+let W=innerWidth;
+let H=innerHeight;
+let DPR=Math.min(devicePixelRatio||1,1.5);
+
+function resize(){
+W=innerWidth; H=innerHeight;
+canvas.width=Math.floor(W*DPR);
+canvas.height=Math.floor(H*DPR);
+canvas.style.width=W+"px";
+canvas.style.height=H+"px";
+ctx.setTransform(DPR,0,0,DPR,0,0);
+anchor.x=W/2;
+if(yoyo.state==="READY"){
+yoyo.x=anchor.x;
+yoyo.y=anchor.y+45;
+}
+}
+addEventListener("resize",resize);
+
+/* =========================================================
+DATA
+========================================================= */
+const backgrounds={
+night:["Deep Night",0,"🌌"],
+stars:["Star Field",500,"⭐"],
+matrix:["Digital Rain",1000,"💻"],
+ocean:["Deep Ocean",1500,"🌊"],
+sunset:["Sunset",2500,"🌇"],
+aurora:["Aurora",4000,"🌈"],
+space:["Galaxy",7500,"🌌"],
+cyber:["Cyber Grid",12000,"🔷"],
+volcano:["Volcano",15000,"🌋"],
+storm:["Thunder Storm",18000,"⛈️"],
+neon:["Neon City",22000,"🏙️"],
+crystal:["Crystal Cave",26000,"💎"],
+desert:["Desert",30000,"🏜️"],
+forest:["Mystic Forest",34000,"🌲"],
+moon:["Moon Surface",38000,"🌕"],
+plasma:["Plasma",43000,"⚡"],
+dimension:["Dimension",50000,"🌀"],
+void:["Void Space",60000,"🌑"],
+underwater:["Abyss",70000,"🐋"],
+quantum:["Quantum",85000,"⚛️"],
+aurora2:["Aurora Storm",95000,"🌌"],
+galaxy2:["Spiral Galaxy",110000,"🌀"],
+black:["Black Dimension",125000,"⬛"],
+hologram:["Hologram",140000,"🔮"],
+lava:["Lava World",155000,"🔥"],
+frost:["Frozen World",170000,"❄️"],
+electric:["Electric Field",190000,"⚡"],
+dream:["Dream Space",215000,"💠"],
+fractal:["Fractal",240000,"♾️"],
+transcend:["TRANSCEND",300000,"🌐"],
+sakura:["Sakura Bloom",20000,"🌸"],
+autumn:["Autumn Forest",9000,"🍂"],
+rain:["Rainy Night",17000,"🌧️"],
+coral:["Coral Reef",48000,"🐠"],
+nursery:["Star Nursery",105000,"🌠"],
+temple:["Celestial Temple",350000,"🏛️"],
+glasscity:["Glass City",60000,"🪟"]
+};
+
+const skins={
+classic:["Classic",0,"circle","🔵"],
+atom:["Atom",1800,"atom","⚛️"],
+gear:["Gear",2500,"gear","⚙️"],
+crystal:["Crystal",3500,"crystal","💎"],
+portal:["Portal",4500,"portal","🌀"],
+solar:["Solar",6000,"solar","☀️"],
+void:["Void",7500,"void","🌑"],
+ufo:["UFO",8500,"ufo","🛸"],
+orb:["Orb",10000,"orb","🔮"],
+dna:["DNA",12000,"dna","🧬"],
+star:["Star",15000,"star","⭐"],
+flame:["Flame",18000,"flame","🔥"],
+reactor:["Reactor",22000,"reactor","☢️"],
+galaxy:["Galaxy",28000,"galaxy","🌌"],
+diamond:["Diamond",35000,"diamond","🔷"],
+cyber:["Cyber",45000,"cyber","🔷"],
+sun:["Sun Core",60000,"sun","☀️"],
+moon:["Moon",80000,"moon","🌕"],
+blackhole:["Black Hole",120000,"blackhole","🕳️"],
+infinity:["Infinity",200000,"infinity","♾️"],
+clock:["CLOCK YOYO",200000,"clock","🕰️"],
+hex:["Hex Core",230000,"hex","⬡"],
+plasma:["Plasma Core",260000,"plasma","⚡"],
+crown:["Crown Core",300000,"crown","👑"],
+spiral:["Spiral",340000,"spiral","🌀"],
+atom2:["Quantum Atom",400000,"atom2","⚛️"],
+nebula:["Nebula",470000,"nebula","🌌"],
+eclipse:["Eclipse",550000,"eclipse","🌘"],
+dimensional:["Dimensional",650000,"dimensional","🔮"],
+omega:["Omega Core",800000,"omega","Ω"],
+god:["GOD YOYO",1000000,"god","✦"],
+phoenix:["Phoenix",520000,"phoenix","🔥"],
+arrow:["Arrow",5000,"arrow","🏹"],
+yinyang:["Yin Yang",32000,"yinyang","☯️"],
+dragon:["Dragon Scale",90000,"dragon","🐉"],
+angel:["Angel Halo",380000,"angel","👼"],
+titan:["Titan Core",900000,"titan","⚔️"],
+glass:["Crystal Clear",30000,"glass","🫧"]
+};
+
+const effects={
+none:["NONE","○","기본","일반"],
+fire:["FIRE","🔥","불꽃","희귀"],
+ice:["ICE","❄️","빙결","희귀"],
+water:["WATER","🌊","물결","희귀"],
+wind:["WIND","🌪️","바람","희귀"],
+nature:["NATURE","🌿","자연","희귀"],
+thunder:["THUNDER","⚡","번개","영웅"],
+light:["LIGHT","✨","광휘","영웅"],
+prism:["PRISM","🌈","프리즘","영웅"],
+shadow:["SHADOW","🌑","블랙홀","전설"],
+meteor:["METEOR","☄️","운석","전설"],
+void:["VOID","🌀","공허","울트라"],
+cosmic:["COSMIC","🌌","우주","레전드"],
+dimensional:["DIMENSION","🔮","차원","레전드"],
+singularity:["SINGULARITY","🕳️","특이점","레전드"],
+godray:["GOD RAY","🌟","신성 광선","슈퍼 울트라"],
+infinity:["INFINITY","♾️","무한","슈퍼 울트라"],
+omniverse:["OMNIVERSE","🌐","초월","슈퍼 울트라"],
+chaos:["CHAOS","☯️","혼돈","슈퍼 울트라"],
+absolute:["ABSOLUTE","💠","절대영역","슈퍼 울트라"],
+genesis:["GENESIS","🌠","창세","슈퍼 울트라"],
+omega:["OMEGA","Ω","오메가","슈퍼 울트라"],
+galaxy:["GALAXY BURST","🌌","은하 폭발","신화"],
+blackstorm:["BLACK STORM","🌑","암흑 폭풍","신화"],
+rainbow:["RAINBOW NOVA","🌈","무지개 초신성","신화"],
+time:["TIME BREAK","⏳","시간 균열","신화"],
+quantum:["QUANTUM","⚛️","양자","초월"],
+reality:["REALITY","🔷","현실 붕괴","초월"],
+apocalypse:["APOCALYPSE","☄️","종말","초월"],
+absolute2:["ABSOLUTE ZERO","❄️","절대영도","초월"],
+creator:["CREATOR","✦","창조","최상위"],
+phoenixflame:["PHOENIX FLAME","🔥","불사조 화염","전설"],
+blossom:["BLOSSOM","🌸","벚꽃","희귀"],
+spark:["SPARK","⚡","불꽃 스파크","영웅"],
+abyss:["ABYSS","🌊","심연","전설"],
+starfall:["STARFALL","🌠","별똥별","울트라"],
+celestial:["CELESTIAL","🌟","천상의 빛","신화"]
+};
+
+const pool=[
+["fire",18],["ice",15],["water",13],["wind",12],["nature",10],
+["thunder",8],["light",7],["prism",6],
+["shadow",4],["meteor",3],["phoenixflame",3],["abyss",3.5],
+["void",1.5],["starfall",1.2],["cosmic",.8],["dimensional",.6],["singularity",.4],
+["godray",.18],["infinity",.12],["omniverse",.08],["chaos",.05],
+["absolute",.025],["genesis",.012],["omega",.005],
+["galaxy",.003],["blackstorm",.002],["rainbow",.0015],["celestial",.0025],
+["quantum",.0007],["reality",.0004],["apocalypse",.0002],["absolute2",.0001],
+["creator",.00005],
+["blossom",11],["spark",6.5]
+];
+
+/* =========================================================
+SAVE
+========================================================= */
+const SAVE_KEY="YOYO_LAB_FINAL_V8";
+const defaultState={
+coins:1000, score:0,
+background:"night", backgrounds:["night"],
+skin:"classic", skins:["classic"],
+effect:"none", effects:["none"],
+daily:0, lastDaily:null,
+redeemedCodes:[]
+};
+let S=load();
+
+function load(){
+try{
+const x=JSON.parse(localStorage.getItem(SAVE_KEY));
+if(x && typeof x==="object"){
+return {...defaultState, ...x};
+}
+}catch(e){}
+return {...defaultState};
+}
+function save(){
+try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+}
+
+/* =========================================================
+YOYO
+========================================================= */
+const anchor={ x:W/2, y:110 };
+const yoyo={
+x:W/2, y:155,
+vx:0, vy:0,
+rope:45,
+tension:0,
+spin:0,
+angle:0,
+state:"READY",
+drag:false,
+lastX:0, lastY:0,
+power:0
+};
+
+/* =========================================================
+INPUT
+========================================================= */
+function pointer(e){
+if(e.touches)e=e.touches[0];
+return {x:e.clientX,y:e.clientY};
+}
+function pointerDown(e){
+e.preventDefault();
+const p=pointer(e);
+if(Math.hypot(p.x-yoyo.x,p.y-yoyo.y)<75){
+yoyo.drag=true;
+yoyo.state="HOLD";
+yoyo.vx=0; yoyo.vy=0;
+yoyo.lastX=p.x; yoyo.lastY=p.y;
+}
+}
+function pointerMove(e){
+if(!yoyo.drag)return;
+e.preventDefault();
+const p=pointer(e);
+const dx=p.x-yoyo.lastX;
+const dy=p.y-yoyo.lastY;
+yoyo.x=p.x; yoyo.y=p.y;
+yoyo.vx=dx; yoyo.vy=dy;
+yoyo.lastX=p.x; yoyo.lastY=p.y;
+yoyo.rope=Math.max(35,Math.hypot(yoyo.x-anchor.x,yoyo.y-anchor.y));
+yoyo.power=Math.min(100,Math.hypot(dx,dy)*5);
+}
+function pointerUp(){
+if(!yoyo.drag)return;
+yoyo.drag=false;
+const v=Math.hypot(yoyo.vx,yoyo.vy);
+if(v>2){
+yoyo.state="THROWN";
+yoyo.spin=Math.max(15,v*55);
+yoyo.vy+=.5;
+spawnBurst(yoyo.x,yoyo.y,18);
+S.score+=Math.floor(v*10);
+save();
+}else{
+resetYoyo();
+}
+}
+canvas.addEventListener("mousedown",pointerDown);
+canvas.addEventListener("mousemove",pointerMove);
+addEventListener("mouseup",pointerUp);
+canvas.addEventListener("touchstart",pointerDown,{passive:false});
+canvas.addEventListener("touchmove",pointerMove,{passive:false});
+addEventListener("touchend",pointerUp);
+
+/* =========================================================
+PHYSICS
+========================================================= */
+function updatePhysics(dt, realDt=dt){
+if(yoyo.drag)return;
+
+if(yoyo.state==="THROWN" || yoyo.state==="SLEEP"){
+const dx=anchor.x-yoyo.x;
+const dy=anchor.y-yoyo.y;
+const dist=Math.hypot(dx,dy)||1;
+const nx=dx/dist;
+const ny=dy/dist;
+const stretch=dist-yoyo.rope;
+const spring=stretch*.15;
+const damping=(yoyo.vx*nx+yoyo.vy*ny)*.08;
+const force=spring-damping;
+
+yoyo.vx+=nx*force*dt*60;
+yoyo.vy+=ny*force*dt*60;
+yoyo.vy+=.35*dt*60;
+
+yoyo.vx*=Math.pow(.995,dt*60);
+yoyo.vy*=Math.pow(.995,dt*60);
+
+yoyo.x+=yoyo.vx*dt*60;
+yoyo.y+=yoyo.vy*dt*60;
+
+yoyo.spin*=Math.pow(.998,dt*60);
+yoyo.tension=Math.min(100,Math.abs(force)*20);
+
+if(yoyo.y>anchor.y+H*.62){
+yoyo.y=anchor.y+H*.62;
+if(yoyo.vy>0) yoyo.vy*=-.22;
+if(yoyo.state!=="SLEEP"){
+yoyo.state="SLEEP";
+S.coins+=10;
+S.score+=100;
+msg("🪀 SLEEPER!");
+spawnBurst(yoyo.x,yoyo.y,24);
+save();
+}
+}
+
+if(Math.abs(yoyo.spin)<1){
+yoyo.state="STOPPED";
+}
+}
+
+if(yoyo.state==="RETURN"){
+yoyo.x+=(anchor.x-yoyo.x)*.15;
+yoyo.rope-=7*dt*60;
+yoyo.rope=Math.max(45,yoyo.rope);
+yoyo.y=anchor.y+yoyo.rope;
+if(yoyo.rope<=45){
+yoyo.x=anchor.x;
+yoyo.y=anchor.y+45;
+yoyo.vx=0; yoyo.vy=0; yoyo.spin=0;
+yoyo.state="READY";
+}
+}
+
+yoyo.angle+=yoyo.spin*.035*realDt*60;
+if(Math.abs(yoyo.spin)>0.01){
+clockRotation+=Math.abs(yoyo.spin)*.035*dt*60;
+}
+yoyo.tension*=Math.pow(.94,dt*60);
+}
+
+/* =========================================================
+PARTICLES
+========================================================= */
+const particles=[];
+const trail=[];
+const MAX_PARTICLES=120;
+const MAX_TRAIL=18;
+let clockRotation=0;
+
+function addParticle(p){
+if(particles.length>=MAX_PARTICLES)return;
+particles.push(p);
+}
+function spawnBurst(x,y,n){
+n=Math.min(n,30);
+const type=S.effect;
+for(let i=0;i<n;i++){
+const a=Math.random()*Math.PI*2;
+const s=2+Math.random()*6;
+addParticle({
+x,y,
+vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+life:18+Math.random()*30, maxLife:48,
+size:2+Math.random()*4,
+rot:Math.random()*Math.PI*2,
+type
+});
+}
+}
+function spawnEffect(){
+const type=S.effect;
+if(type==="none")return;
+
+// 화면 전역 앰비언트 스폰 (요요 속도와 무관하게 항상 발생)
+if(type==="starfall" && Math.random()<.5){
+addParticle({
+x:Math.random()*W,
+y:-10,
+vx:-1.2-Math.random()*1.5,
+vy:3+Math.random()*2.5,
+life:60+Math.random()*30, maxLife:90,
+size:1.5+Math.random()*2,
+rot:0,
+type:"starfall"
+});
+}
+if(type==="blossom" && Math.random()<.35){
+addParticle({
+x:Math.random()*W,
+y:-10,
+vx:-.4+Math.random()*.8,
+vy:.8+Math.random()*.9,
+life:120+Math.random()*60, maxLife:180,
+size:3+Math.random()*3,
+rot:Math.random()*Math.PI*2,
+type:"blossom"
+});
+}
+if(type==="abyss" && Math.random()<.3){
+addParticle({
+x:yoyo.x+(Math.random()-.5)*60,
+y:yoyo.y+30+Math.random()*20,
+vx:(Math.random()-.5)*.3,
+vy:-.6-Math.random()*.6,
+life:50+Math.random()*30, maxLife:80,
+size:1.5+Math.random()*2.5,
+rot:0,
+type:"abyss"
+});
+}
+if(type==="celestial" && Math.random()<.3){
+addParticle({
+x:Math.random()*W,
+y:-10,
+vx:0,
+vy:.6+Math.random()*.6,
+life:130+Math.random()*50, maxLife:180,
+size:1.5+Math.random()*1.5,
+rot:Math.random()*Math.PI*2,
+type:"celestial"
+});
+}
+if(type==="apocalypse" && Math.random()<.3){
+addParticle({
+x:Math.random()*W,
+y:-10,
+vx:-.3+Math.random()*.6,
+vy:.7+Math.random()*.5,
+life:150+Math.random()*60, maxLife:210,
+size:1.5+Math.random()*2,
+rot:Math.random()*Math.PI*2,
+type:"apocalypse"
+});
+}
+if(type==="phoenixflame" && Math.random()<.3){
+addParticle({
+x:yoyo.x+(Math.random()-.5)*40,
+y:yoyo.y+10+Math.random()*10,
+vx:(Math.random()-.5)*.4,
+vy:-.7-Math.random()*.7,
+life:40+Math.random()*30, maxLife:70,
+size:1.5+Math.random()*2,
+rot:0,
+type:"phoenixflame"
+});
+}
+
+const speed=Math.hypot(yoyo.vx,yoyo.vy);
+if(speed<.15)return;
+if(Math.random()>.12)return;
+
+const a=Math.atan2(yoyo.vy,yoyo.vx)+Math.PI;
+const dist=20+Math.random()*25;
+addParticle({
+x:yoyo.x+Math.cos(a)*dist,
+y:yoyo.y+Math.sin(a)*dist,
+vx:Math.cos(a)*(1+speed*.1),
+vy:Math.sin(a)*(1+speed*.1),
+life:15+Math.random()*25, maxLife:40,
+size:2+Math.random()*4,
+rot:Math.random()*Math.PI*2,
+type
+});
+}
+function updateParticles(dt){
+spawnEffect();
+
+if(S.effect!=="none" && (Math.abs(yoyo.vx)+Math.abs(yoyo.vy))>.2){
+trail.unshift({x:yoyo.x,y:yoyo.y,life:1});
+if(trail.length>MAX_TRAIL){ trail.pop(); }
+}
+
+for(let i=particles.length-1;i>=0;i--){
+const p=particles[i];
+p.x+=p.vx*dt*60;
+p.y+=p.vy*dt*60;
+p.vx*=.985; p.vy*=.985;
+p.life-=dt*60;
+if(p.life<=0) particles.splice(i,1);
+}
+for(let i=trail.length-1;i>=0;i--){
+trail[i].life-=.06;
+if(trail[i].life<=0){ trail.splice(i,1); }
+}
+}
+
+/* =========================================================
+COLORS
+========================================================= */
+function effectColor(type){
+if(["fire","meteor","apocalypse"].includes(type)) return "#ff6b2c";
+if(["ice","absolute2"].includes(type)) return "#8be9ff";
+if(type==="water") return "#38bdf8";
+if(type==="wind") return "#e0ffff";
+if(type==="nature") return "#65e887";
+if(["thunder","godray"].includes(type)) return "#fff27a";
+if(["light","prism","creator"].includes(type)) return "#ffffff";
+if(["shadow","void","singularity","blackstorm"].includes(type)) return "#9d4edd";
+if(["cosmic","dimensional","omniverse","galaxy","quantum"].includes(type)) return "#8b7cff";
+if(["chaos","absolute","rainbow","reality"].includes(type)) return "#ff66cc";
+if(["genesis","omega","infinity","time"].includes(type)) return "#ffffff";
+if(type==="phoenixflame") return "#ff9d3d";
+if(type==="blossom") return "#ffb3d1";
+if(type==="spark") return "#ffe14d";
+if(type==="abyss") return "#1e6091";
+if(type==="starfall") return "#c9e4ff";
+if(type==="celestial") return "#ffe9a8";
+return "#bdf";
+}
+
+/* =========================================================
+EFFECT DRAW
+========================================================= */
+function drawParticleShape(p,a){
+ctx.globalAlpha=a;
+const c=effectColor(p.type);
+
+if(p.type==="blossom"){
+ctx.save();
+ctx.translate(p.x,p.y);
+ctx.rotate((p.rot||0)+worldTime*.6);
+ctx.fillStyle="#ffd6e6";
+for(let k=0;k<5;k++){
+ctx.rotate(Math.PI*2/5);
+ctx.beginPath();
+ctx.ellipse(0,-p.size*.6,p.size*.35,p.size*.65,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+return;
+}
+if(p.type==="spark"){
+ctx.save();
+ctx.translate(p.x,p.y);
+ctx.rotate((p.rot||0));
+ctx.fillStyle="#fff7c2";
+ctx.beginPath();
+ctx.moveTo(0,-p.size*1.4);
+ctx.lineTo(p.size*.5,0);
+ctx.lineTo(0,p.size*1.4);
+ctx.lineTo(-p.size*.5,0);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+return;
+}
+if(p.type==="abyss"){
+ctx.fillStyle=c;
+ctx.globalAlpha=a*.55;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle="#8fd8ff";
+ctx.globalAlpha=a*.5;
+ctx.lineWidth=.7;
+ctx.stroke();
+return;
+}
+if(p.type==="starfall"){
+ctx.save();
+ctx.translate(p.x,p.y);
+const ang=Math.atan2(p.vy||1,p.vx||1);
+ctx.rotate(ang);
+const g=ctx.createLinearGradient(-p.size*6,0,0,0);
+g.addColorStop(0,"rgba(255,255,255,0)");
+g.addColorStop(1,"#ffffff");
+ctx.strokeStyle=g;
+ctx.lineWidth=p.size*.7;
+ctx.lineCap="round";
+ctx.beginPath();
+ctx.moveTo(-p.size*6,0);
+ctx.lineTo(0,0);
+ctx.stroke();
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(0,0,p.size*.6,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+return;
+}
+if(p.type==="celestial"){
+ctx.save();
+ctx.translate(p.x,p.y);
+ctx.rotate((p.rot||0)+worldTime);
+ctx.fillStyle="#fff6d6";
+ctx.beginPath();
+for(let i=0;i<4;i++){
+ctx.rotate(Math.PI/2);
+ctx.lineTo(0,-p.size*1.6);
+ctx.lineTo(p.size*.35,0);
+}
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+return;
+}
+if(p.type==="apocalypse"){
+ctx.save();
+ctx.translate(p.x,p.y);
+ctx.rotate((p.rot||0)+worldTime*.4);
+ctx.fillStyle="#3a3230";
+ctx.globalAlpha=a*.7;
+ctx.beginPath();
+ctx.moveTo(-p.size*.6,-p.size*.5);
+ctx.lineTo(p.size*.6,-p.size*.3);
+ctx.lineTo(p.size*.4,p.size*.6);
+ctx.lineTo(-p.size*.5,p.size*.4);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+return;
+}
+if(p.type==="phoenixflame"){
+ctx.save();
+ctx.fillStyle= Math.random()>.5 ? "#ffd27a" : "#ff5a1f";
+ctx.globalAlpha=a*.9;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size*.7,0,Math.PI*2);
+ctx.fill();
+ctx.globalAlpha=a*.3;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size*1.6,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+return;
+}
+
+ctx.fillStyle=c;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size*a,0,Math.PI*2);
+ctx.fill();
+}
+
+function drawEffects(){
+const type=S.effect;
+if(type==="none")return;
+
+const color=effectColor(type);
+const speed=Math.hypot(yoyo.vx,yoyo.vy);
+
+for(let i=0;i<trail.length;i++){
+const p=trail[i];
+ctx.globalAlpha=p.life*(1-i/trail.length)*.35;
+ctx.fillStyle=color;
+ctx.beginPath();
+ctx.arc(p.x,p.y,4+i*.25,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+
+const radius=30+Math.min(70,speed*2);
+const g=ctx.createRadialGradient(yoyo.x,yoyo.y,2,yoyo.x,yoyo.y,radius);
+g.addColorStop(0,color+"99");
+g.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=g;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,radius,0,Math.PI*2);
+ctx.fill();
+
+let rings=1;
+if(["void","cosmic","dimensional","singularity","infinity","omniverse","quantum","reality"].includes(type)) rings=3;
+if(["godray","absolute","genesis","omega","apocalypse","creator"].includes(type)) rings=5;
+
+for(let i=0;i<rings;i++){
+const r=32+i*16+Math.sin(worldTime*2+i)*4;
+ctx.strokeStyle=color;
+ctx.globalAlpha=.22;
+ctx.lineWidth=type==="creator"?3:1.5;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,r,worldTime*(.5+i*.1),worldTime*(.5+i*.1)+Math.PI*1.5);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+
+for(const p of particles){
+const a=Math.max(0,p.life/p.maxLife);
+drawParticleShape(p,a);
+}
+ctx.globalAlpha=1;
+
+if(type==="fire"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<5;i++){
+const a=worldTime*3+i*1.3;
+const flick=Math.sin(worldTime*8+i)*.3;
+ctx.save();
+ctx.rotate(Math.sin(worldTime*2+i)*.5);
+ctx.translate(0,-10-i*3);
+ctx.fillStyle= i%2 ? "#ffcf5c" : "#ff5a1f";
+ctx.globalAlpha=.5+flick*.3;
+ctx.beginPath();
+ctx.moveTo(0,10);
+ctx.quadraticCurveTo(9+flick*6,-4,0,-22-i*2);
+ctx.quadraticCurveTo(-9-flick*6,-4,0,10);
+ctx.fill();
+ctx.restore();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="ice"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<6;i++){
+const a=worldTime*1.4+i*(Math.PI/3);
+const r=30+Math.sin(worldTime*2+i)*4;
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r*.8);
+ctx.rotate(a+worldTime*1.5);
+ctx.fillStyle="#c9f3ff";
+ctx.globalAlpha=.6;
+ctx.beginPath();
+ctx.moveTo(0,-8);
+ctx.lineTo(4,0);
+ctx.lineTo(0,8);
+ctx.lineTo(-4,0);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+const frostR=34+Math.sin(worldTime*1.6)*3;
+ctx.strokeStyle="#8be9ff";
+ctx.globalAlpha=.25;
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.arc(0,0,frostR,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="water"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+const r=(worldTime*24+i*18)%60;
+ctx.strokeStyle="#38bdf8";
+ctx.globalAlpha=(1-r/60)*.4;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.ellipse(0,0,r,r*.6,0,0,Math.PI*2);
+ctx.stroke();
+}
+for(let i=0;i<4;i++){
+const a=worldTime*2+i*(Math.PI/2);
+ctx.fillStyle="#8be9ff";
+ctx.globalAlpha=.5;
+ctx.beginPath();
+ctx.ellipse(Math.cos(a)*22,Math.sin(a)*14,3,4.5,a,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="wind"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<4;i++){
+const a=worldTime*2.2+i*(Math.PI/2);
+ctx.strokeStyle="#e0ffff";
+ctx.globalAlpha=.35;
+ctx.lineWidth=2;
+ctx.beginPath();
+for(let s=0;s<=8;s++){
+const t=s/8;
+const rr=14+t*30;
+const aa=a+t*2.4;
+const x=Math.cos(aa)*rr;
+const y=Math.sin(aa)*rr*.6;
+if(s===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="nature"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.strokeStyle="#3fae5e";
+ctx.lineWidth=3;
+ctx.globalAlpha=.5;
+ctx.beginPath();
+for(let s=0;s<=20;s++){
+const a=worldTime*1.2+s*.5;
+const r=8+s*1.6;
+const x=Math.cos(a)*r;
+const y=Math.sin(a)*r*.8;
+if(s===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+if(s%4===0){
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(a);
+ctx.fillStyle="#65e887";
+ctx.globalAlpha=.6;
+ctx.beginPath();
+ctx.ellipse(0,-4,3,6,0,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+}
+}
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="light"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(worldTime*.6);
+for(let i=0;i<4;i++){
+ctx.rotate(Math.PI/2);
+ctx.fillStyle="#ffffff";
+ctx.globalAlpha=.22;
+ctx.fillRect(-1.5,-60,3,120);
+}
+ctx.restore();
+for(let i=0;i<4;i++){
+const a=worldTime*3+i*(Math.PI/2);
+const r=26+Math.sin(worldTime*4+i)*6;
+ctx.globalAlpha=.6+Math.sin(worldTime*6+i)*.3;
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(yoyo.x+Math.cos(a)*r,yoyo.y+Math.sin(a)*r*.7,1.6,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="prism"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(worldTime*1.1);
+for(let i=0;i<3;i++){
+ctx.rotate(Math.PI*2/3);
+ctx.strokeStyle=`hsl(${i*120+worldTime*80},100%,70%)`;
+ctx.globalAlpha=.5;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.moveTo(0,-38);
+ctx.lineTo(33,20);
+ctx.lineTo(-33,20);
+ctx.closePath();
+ctx.stroke();
+}
+ctx.restore();
+for(let i=0;i<6;i++){
+ctx.strokeStyle=`hsl(${i*60+worldTime*100},100%,65%)`;
+ctx.globalAlpha=.3;
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.moveTo(yoyo.x,yoyo.y);
+const a=i*(Math.PI/3)+worldTime;
+ctx.lineTo(yoyo.x+Math.cos(a)*45,yoyo.y+Math.sin(a)*45);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="meteor"){
+ctx.save();
+const speed=Math.hypot(yoyo.vx,yoyo.vy);
+if(speed>.2){
+const ang=Math.atan2(-yoyo.vy,-yoyo.vx);
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(ang);
+const tailLen=30+Math.min(55,speed*3.8);
+const tg=ctx.createLinearGradient(0,0,tailLen,0);
+tg.addColorStop(0,"rgba(255,180,90,.7)");
+tg.addColorStop(.5,"rgba(255,110,40,.4)");
+tg.addColorStop(1,"rgba(255,60,10,0)");
+ctx.fillStyle=tg;
+ctx.beginPath();
+ctx.moveTo(0,-6);
+ctx.lineTo(tailLen,0);
+ctx.lineTo(0,6);
+ctx.closePath();
+ctx.fill();
+// 잔불 스파크
+for(let i=0;i<3;i++){
+ctx.globalAlpha=.5*Math.random();
+ctx.fillStyle="#ffd27a";
+ctx.beginPath();
+ctx.arc(tailLen*.4*Math.random(),(Math.random()-.5)*10,1.2,0,Math.PI*2);
+ctx.fill();
+}
+// 뒤로 끌리는 먼지 연기 (운석만의 정체성)
+ctx.globalAlpha=.18;
+const sg=ctx.createLinearGradient(0,0,tailLen*1.4,0);
+sg.addColorStop(0,"rgba(120,110,100,.5)");
+sg.addColorStop(1,"rgba(120,110,100,0)");
+ctx.fillStyle=sg;
+ctx.beginPath();
+ctx.ellipse(tailLen*.5,0,tailLen*.7,10,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+
+// 궤도를 도는 암석 파편
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+const a=worldTime*1.6+i*(Math.PI*2/3);
+const r=32+Math.sin(worldTime*2+i)*5;
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r*.7);
+ctx.rotate(a*2);
+ctx.fillStyle="#8a5a3a";
+ctx.globalAlpha=.75;
+ctx.beginPath();
+ctx.moveTo(-4,-3);
+ctx.lineTo(3,-4);
+ctx.lineTo(5,2);
+ctx.lineTo(-2,5);
+ctx.lineTo(-5,1);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle="#ff8a3d";
+ctx.globalAlpha=.4;
+ctx.lineWidth=1;
+ctx.stroke();
+ctx.restore();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+
+// 낙하 충격파 (주기적)
+const impactT=worldTime%1.8;
+if(impactT<.35){
+const p=impactT/.35;
+ctx.strokeStyle="#ff8a3d";
+ctx.globalAlpha=(1-p)*.5;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,20+p*35,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="cosmic"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+const a=worldTime*(1+i*.4)+i*(Math.PI*2/3);
+const r=28+i*13;
+const px=Math.cos(a)*r;
+const py=Math.sin(a)*r*.6;
+ctx.strokeStyle="#8b7cff";
+ctx.globalAlpha=.2;
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.ellipse(0,0,r,r*.6,0,0,Math.PI*2);
+ctx.stroke();
+ctx.fillStyle= i%2 ? "#c9b8ff" : "#8b7cff";
+ctx.globalAlpha=.85;
+ctx.beginPath();
+ctx.arc(px,py,3.2-i*.5,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="dimensional"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<4;i++){
+const glitch=(Math.random()-.5)*4;
+const r=18+i*11;
+ctx.strokeStyle= i%2 ? "#ff66ff" : "#22d3ee";
+ctx.globalAlpha=.28;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(glitch,0,r,worldTime*(1+i*.2),worldTime*(1+i*.2)+Math.PI*1.3);
+ctx.stroke();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="infinity"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.strokeStyle="#ffffff";
+ctx.lineWidth=3;
+ctx.globalAlpha=.35;
+ctx.beginPath();
+const s=1+Math.sin(worldTime*2)*.08;
+ctx.scale(s,s);
+ctx.moveTo(-20,0);
+ctx.bezierCurveTo(-20,-22,0,-22,0,0);
+ctx.bezierCurveTo(0,22,20,22,20,0);
+ctx.bezierCurveTo(20,-22,0,-22,0,0);
+ctx.bezierCurveTo(0,22,-20,22,-20,0);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="omniverse"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+const off=Math.sin(worldTime*1.5+i*2)*10;
+ctx.strokeStyle=`hsl(${i*90+worldTime*40},80%,70%)`;
+ctx.globalAlpha=.16;
+ctx.lineWidth=1.4;
+ctx.strokeRect(-30+off,-30,60,60);
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="chaos"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 소용돌이치는 흑백 태극 소용돌이
+ctx.rotate(worldTime*2);
+ctx.globalAlpha=.3;
+ctx.strokeStyle="#fff";
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(0,0,26,0,Math.PI*1.1);
+ctx.stroke();
+ctx.strokeStyle="#111";
+ctx.beginPath();
+ctx.arc(0,0,26,Math.PI,Math.PI*2.1);
+ctx.stroke();
+ctx.rotate(-worldTime*2);
+// 무작위로 튀는 파편 삼각형 (색 반전 글리치 포함)
+for(let i=0;i<6;i++){
+const a=Math.random()*Math.PI*2;
+const r=10+Math.random()*32;
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r);
+ctx.rotate(Math.random()*Math.PI*2);
+ctx.fillStyle= Math.random()>.5 ? "#ff66cc" : "#111";
+ctx.globalAlpha=.5;
+ctx.beginPath();
+ctx.moveTo(0,-5);
+ctx.lineTo(5,4);
+ctx.lineTo(-5,4);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+// 랜덤 글리치 블록 (드물게 색분리)
+if(Math.random()<.25){
+ctx.globalAlpha=.35;
+const gx=(Math.random()-.5)*40;
+const gy=(Math.random()-.5)*20;
+ctx.fillStyle="#ff2d78";
+ctx.fillRect(gx-14,gy-2,28,3);
+ctx.fillStyle="#2de0ff";
+ctx.fillRect(gx-14+3,gy+2,28,3);
+}
+// 이중 잔상 (붉은/청록 고스트) - 혼돈만의 정체성
+ctx.globalAlpha=.22;
+ctx.strokeStyle="#ff2d78";
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.arc(-2,-1,26,0,Math.PI*2);
+ctx.stroke();
+ctx.strokeStyle="#2de0ff";
+ctx.beginPath();
+ctx.arc(2,1,26,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="absolute"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(worldTime*.5);
+ctx.strokeStyle="#ff66cc";
+ctx.lineWidth=1.4;
+ctx.globalAlpha=.4;
+for(let i=0;i<6;i++){
+ctx.rotate(Math.PI/3);
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.lineTo(0,-40);
+ctx.stroke();
+}
+ctx.beginPath();
+ctx.arc(0,0,26,0,Math.PI*2);
+ctx.stroke();
+ctx.beginPath();
+ctx.arc(0,0,40,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="quantum"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+ctx.save();
+ctx.rotate(i*Math.PI/3+worldTime*.6);
+ctx.strokeStyle="#8b7cff";
+ctx.globalAlpha=.3;
+ctx.lineWidth=1.2;
+ctx.beginPath();
+ctx.ellipse(0,0,32,10,0,0,Math.PI*2);
+ctx.stroke();
+const a=worldTime*(2+i);
+ctx.fillStyle="#c9b8ff";
+ctx.globalAlpha=.9;
+ctx.beginPath();
+ctx.arc(Math.cos(a)*32,Math.sin(a)*10,2.4,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+}
+ctx.fillStyle="#fff";
+ctx.globalAlpha=.8;
+ctx.beginPath();
+ctx.arc(0,0,3,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="reality"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 방사형 균열선
+for(let i=0;i<6;i++){
+const a=i*(Math.PI/3)+worldTime*.4;
+const len=20+((i*17)%20);
+ctx.strokeStyle="#8fd8ff";
+ctx.globalAlpha=.35;
+ctx.lineWidth=1.4;
+ctx.beginPath();
+ctx.moveTo(Math.cos(a)*8,Math.sin(a)*8);
+ctx.lineTo(Math.cos(a)*len,Math.sin(a)*len);
+ctx.stroke();
+}
+// 깨져 떠다니는 유리 파편
+for(let i=0;i<5;i++){
+const a=worldTime*.8+i*(Math.PI*2/5);
+const r=34+Math.sin(worldTime*1.6+i)*7;
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r*.7);
+ctx.rotate(a*1.3+worldTime);
+ctx.strokeStyle="#c7ecff";
+ctx.globalAlpha=.4;
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.moveTo(-4,-4);
+ctx.lineTo(5,-2);
+ctx.lineTo(2,5);
+ctx.closePath();
+ctx.stroke();
+ctx.restore();
+}
+// 색분리 왜곡 라인 (현실이 어긋나는 느낌)
+if(Math.floor(worldTime*4)%3===0){
+ctx.globalAlpha=.25;
+const off=Math.sin(worldTime*10)*3;
+ctx.strokeStyle="#ff3b6b";
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.moveTo(-40+off,-3);
+ctx.lineTo(40+off,-3);
+ctx.stroke();
+ctx.strokeStyle="#3bb0ff";
+ctx.beginPath();
+ctx.moveTo(-40-off,3);
+ctx.lineTo(40-off,3);
+ctx.stroke();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="apocalypse"){
+ctx.save();
+const speed=Math.hypot(yoyo.vx,yoyo.vy);
+if(speed>.2){
+const ang=Math.atan2(-yoyo.vy,-yoyo.vx);
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(ang);
+const tailLen=34+Math.min(65,speed*4.2);
+const tg=ctx.createLinearGradient(0,0,tailLen,0);
+tg.addColorStop(0,"rgba(180,30,10,.7)");
+tg.addColorStop(.5,"rgba(90,10,5,.4)");
+tg.addColorStop(1,"rgba(255,60,10,0)");
+ctx.fillStyle=tg;
+ctx.beginPath();
+ctx.moveTo(0,-7);
+ctx.lineTo(tailLen,0);
+ctx.lineTo(0,7);
+ctx.closePath();
+ctx.fill();
+}
+ctx.restore();
+
+// 재가 흩날림
+ctx.save();
+for(let i=0;i<4;i++){
+const a=worldTime*.6+i*(Math.PI/2);
+const r=30+((i*13)%20);
+ctx.globalAlpha=.3;
+ctx.fillStyle="#2a1210";
+ctx.beginPath();
+ctx.arc(yoyo.x+Math.cos(a)*r,yoyo.y+Math.sin(a)*r*.7,1.6,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+
+// 균열 번개 (드물게)
+if(Math.random()<.05){
+ctx.strokeStyle="#ff4d2e";
+ctx.globalAlpha=.6;
+ctx.lineWidth=1.5;
+ctx.beginPath();
+let x=yoyo.x,y=yoyo.y;
+ctx.moveTo(x,y);
+let a=Math.random()*Math.PI*2;
+for(let j=0;j<4;j++){
+a+=(Math.random()-.5)*1.2;
+x+=Math.cos(a)*12;
+y+=Math.sin(a)*12;
+ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+
+// 종말의 그림자 오라 (박동)
+ctx.globalAlpha=.16+Math.sin(worldTime*2)*.05;
+const dg=ctx.createRadialGradient(yoyo.x,yoyo.y,10,yoyo.x,yoyo.y,58);
+dg.addColorStop(0,"rgba(58,10,8,0)");
+dg.addColorStop(1,"rgba(20,3,3,.6)");
+ctx.fillStyle=dg;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,58,0,Math.PI*2);
+ctx.fill();
+ctx.globalAlpha=1;
+
+// 세계 종말의 비네트 (화면 전역 - 종말만의 정체성)
+ctx.globalAlpha=.12+Math.sin(worldTime*1.3)*.04;
+const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
+vg.addColorStop(0,"rgba(0,0,0,0)");
+vg.addColorStop(1,"rgba(80,10,6,.85)");
+ctx.fillStyle=vg;
+ctx.fillRect(0,0,W,H);
+ctx.globalAlpha=1;
+}
+
+if(type==="absolute2"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<6;i++){
+const a=i*(Math.PI/3)+worldTime*.3;
+ctx.save();
+ctx.rotate(a);
+ctx.strokeStyle="#8be9ff";
+ctx.globalAlpha=.4;
+ctx.lineWidth=1.6;
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.lineTo(0,-34);
+ctx.moveTo(0,-18);
+ctx.lineTo(-8,-26);
+ctx.moveTo(0,-18);
+ctx.lineTo(8,-26);
+ctx.stroke();
+ctx.restore();
+}
+ctx.globalAlpha=.2;
+ctx.strokeStyle="#fff";
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.arc(0,0,36+Math.sin(worldTime*2)*3,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="thunder" || type==="blackstorm"){
+ctx.strokeStyle="#dff";
+ctx.lineWidth=2;
+for(let i=0;i<2;i++){
+ctx.beginPath();
+ctx.moveTo(yoyo.x,yoyo.y);
+let x=yoyo.x; let y=yoyo.y;
+for(let j=0;j<4;j++){
+x+=(Math.random()-.5)*35;
+y+=(Math.random()-.5)*35;
+ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+}
+
+if(["singularity","blackstorm"].includes(type)){
+ctx.fillStyle="#000";
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,type==="singularity"?25:17,0,Math.PI*2);
+ctx.fill();
+}
+
+if(type==="shadow"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 중력 렌즈 왜곡 밴드 (빛이 휘어지는 느낌)
+for(let i=0;i<2;i++){
+const r=48+i*10;
+ctx.strokeStyle= i%2 ? "#c9a8ff" : "#3a2a5a";
+ctx.globalAlpha=.14;
+ctx.lineWidth=6;
+ctx.beginPath();
+ctx.arc(0,0,r,worldTime*.4+i,worldTime*.4+i+Math.PI*1.7);
+ctx.stroke();
+}
+// 강착원반 (사건의 지평선 주위로 휘어지는 빛)
+for(let i=0;i<3;i++){
+const a=worldTime*(2.2-i*.4)+i*.7;
+ctx.strokeStyle= i%2 ? "#c9a8ff" : "#5a3a8a";
+ctx.globalAlpha=.4-i*.08;
+ctx.lineWidth=2.5-i*.4;
+ctx.beginPath();
+ctx.ellipse(0,0,30+i*7,10+i*2,a,0,Math.PI*1.5);
+ctx.stroke();
+}
+// 빨려 들어가는 빛 입자 (더 넓은 범위에서 포획)
+for(let i=0;i<6;i++){
+const t=(worldTime*.55+i*.17)%1;
+const a=i*(Math.PI*2/6)+worldTime*1.5;
+const r=55*(1-t);
+ctx.globalAlpha=t*.7;
+ctx.fillStyle="#e8d9ff";
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.5,1.6*(1-t*.6),0,Math.PI*2);
+ctx.fill();
+}
+// 사건의 지평선
+ctx.fillStyle="#000";
+ctx.globalAlpha=.95;
+ctx.beginPath();
+ctx.arc(0,0,17,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle="#c9a8ff";
+ctx.globalAlpha=.5;
+ctx.lineWidth=1.2;
+ctx.beginPath();
+ctx.arc(0,0,17,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="void"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 일렁이는 공허의 균열 (동심원이 안으로 붕괴)
+for(let i=0;i<4;i++){
+const t=(worldTime*.5+i*.25)%1;
+const r=45*(1-t);
+ctx.strokeStyle="#9d4edd";
+ctx.globalAlpha=(1-t)*.4;
+ctx.lineWidth=1.5;
+ctx.beginPath();
+for(let s=0;s<=16;s++){
+const a=s*(Math.PI*2/16);
+const jag=r+Math.sin(a*5+worldTime*3)*3;
+const x=Math.cos(a)*jag;
+const y=Math.sin(a)*jag;
+if(s===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.closePath();
+ctx.stroke();
+}
+// 소멸하는 잔별
+for(let i=0;i<4;i++){
+const a=i*(Math.PI/2)+worldTime;
+const r=26+((i*11)%14);
+ctx.globalAlpha=.35+Math.sin(worldTime*3+i)*.2;
+ctx.fillStyle="#e8d9ff";
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.6,1,0,Math.PI*2);
+ctx.fill();
+}
+// 존재가 지워지는 정적 노이즈 (공허만의 특징)
+for(let i=0;i<10;i++){
+const rx=(Math.random()-.5)*40;
+const ry=(Math.random()-.5)*40;
+ctx.globalAlpha=Math.random()*.25;
+ctx.fillStyle= Math.random()>.5 ? "#fff" : "#000";
+ctx.fillRect(rx,ry,1.5,1.5);
+}
+ctx.fillStyle="#000";
+ctx.globalAlpha=.9;
+ctx.beginPath();
+ctx.arc(0,0,17,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(["godray","genesis"].includes(type)){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<8;i++){
+ctx.rotate(Math.PI/4);
+ctx.fillStyle=color;
+ctx.globalAlpha=.09;
+ctx.fillRect(0,-2,100+Math.sin(worldTime*3)*15,4);
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="omega"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 안으로 수렴하는 종결의 링 (커질수록 옅어지며 사라짐 = 붕괴)
+for(let i=0;i<4;i++){
+const t=(worldTime*.7+i*.25)%1;
+const r=52-t*44;
+ctx.strokeStyle="#fff";
+ctx.globalAlpha=t*.5;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(0,0,r,0,Math.PI*2);
+ctx.stroke();
+}
+// 오메가 문양 각인
+ctx.rotate(Math.sin(worldTime*.6)*.08);
+ctx.strokeStyle="#fff";
+ctx.globalAlpha=.5;
+ctx.lineWidth=4;
+ctx.beginPath();
+ctx.arc(0,4,20,Math.PI,0);
+ctx.lineTo(16,30);
+ctx.moveTo(-16,30);
+ctx.lineTo(-20,4);
+ctx.stroke();
+ctx.restore();
+
+// 종결의 순간 - 붕괴가 완성되면 터지는 피날레 파동 (오메가만의 정체성)
+const finaleT=worldTime%3;
+if(finaleT<.7){
+const p=finaleT/.7;
+ctx.strokeStyle="#fff";
+ctx.globalAlpha=(1-p)*.7;
+ctx.lineWidth=3-p*2;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,6+p*70,0,Math.PI*2);
+ctx.stroke();
+if(p<.15){
+ctx.globalAlpha=(1-p/.15)*.6;
+const fg=ctx.createRadialGradient(yoyo.x,yoyo.y,1,yoyo.x,yoyo.y,40);
+fg.addColorStop(0,"#ffffff");
+fg.addColorStop(1,"rgba(255,255,255,0)");
+ctx.fillStyle=fg;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,40,0,Math.PI*2);
+ctx.fill();
+}
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="creator"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 회전하는 창조의 룬
+for(let ring=0;ring<2;ring++){
+const n=6;
+ctx.save();
+ctx.rotate(worldTime*(ring?-.5:.5));
+for(let i=0;i<n;i++){
+ctx.rotate(Math.PI*2/n);
+ctx.strokeStyle="#fff7d6";
+ctx.globalAlpha=.3;
+ctx.lineWidth=1.4;
+ctx.beginPath();
+ctx.arc(0,-30-ring*14,5,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.restore();
+}
+// 새로 태어나는 별 (탄생 파티클)
+for(let i=0;i<3;i++){
+const a=worldTime*1.4+i*2.4;
+const r=18+((i*17)%16);
+const tw=Math.abs(Math.sin(worldTime*4+i));
+ctx.globalAlpha=tw*.8;
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.6,1.4,0,Math.PI*2);
+ctx.fill();
+}
+// 안정적으로 떠 있는 창조의 후광 (오메가의 붕괴와 대비되는 정적인 후광)
+ctx.strokeStyle="#fff7d6";
+ctx.globalAlpha=.28;
+ctx.lineWidth=1.4;
+ctx.beginPath();
+ctx.ellipse(0,-42,26,7,0,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+
+// 신성한 백광 파동
+const cryT=worldTime%2;
+if(cryT<.6){
+const p=cryT/.6;
+ctx.strokeStyle="#fff7d6";
+ctx.globalAlpha=(1-p)*.55;
+ctx.lineWidth=2.5;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,20+p*50,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="galaxy"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 회전하는 나선팔
+for(let arm=0;arm<2;arm++){
+const baseA=worldTime*.8+arm*Math.PI;
+ctx.strokeStyle="#8b7cff";
+ctx.globalAlpha=.35;
+ctx.lineWidth=3;
+ctx.beginPath();
+for(let s=0;s<=12;s++){
+const a=baseA+s*.4;
+const r=4+s*4;
+const x=Math.cos(a)*r;
+const y=Math.sin(a)*r*.55;
+if(s===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+// 성단 반짝임
+for(let i=0;i<8;i++){
+const a=i*(Math.PI*2/8)+worldTime*.7;
+const r=14+((i*13)%34);
+ctx.globalAlpha=.4+Math.sin(worldTime*3+i)*.3;
+ctx.fillStyle= i%2 ? "#c9b8ff" : "#fff";
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.55,1.4,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+
+// 주기적 초신성 폭발 충격파
+const burstT=worldTime%2.4;
+if(burstT<.6){
+const p=burstT/.6;
+ctx.strokeStyle=`hsl(${260+p*100},90%,75%)`;
+ctx.globalAlpha=(1-p)*.5;
+ctx.lineWidth=2.5;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,18+p*55,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+}
+
+if(type==="rainbow"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<6;i++){
+ctx.strokeStyle=`hsl(${i*60+worldTime*100},100%,70%)`;
+ctx.globalAlpha=.25;
+ctx.beginPath();
+ctx.arc(0,0,38+i*5,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.restore();
+}
+
+if(type==="phoenixflame"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+for(let i=0;i<3;i++){
+const a=worldTime*3+i*(Math.PI*2/3);
+const r=20+Math.sin(worldTime*4+i)*6;
+ctx.globalAlpha=.35;
+ctx.fillStyle= i%2 ? "#ffd27a" : "#ff5a1f";
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.quadraticCurveTo(
+Math.cos(a)*r*1.6, Math.sin(a)*r*1.6-14,
+Math.cos(a)*r, Math.sin(a)*r
+);
+ctx.quadraticCurveTo(
+Math.cos(a)*r*1.6, Math.sin(a)*r*1.6+14,
+0,0
+);
+ctx.fill();
+}
+ctx.globalAlpha=.5;
+const wg=ctx.createRadialGradient(0,0,2,0,0,55);
+wg.addColorStop(0,"#ffe9b3aa");
+wg.addColorStop(1,"rgba(255,90,20,0)");
+ctx.fillStyle=wg;
+ctx.beginPath();
+ctx.arc(0,0,55,0,Math.PI*2);
+ctx.fill();
+
+// 흩날리는 깃털 불씨
+for(let i=0;i<3;i++){
+const a=worldTime*1.3+i*2.1;
+const r=40+((i*23)%20);
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r*.6-10);
+ctx.rotate(a);
+ctx.globalAlpha=.5;
+ctx.fillStyle="#ffcf7a";
+ctx.beginPath();
+ctx.moveTo(0,-5);
+ctx.quadraticCurveTo(3,0,0,6);
+ctx.quadraticCurveTo(-3,0,0,-5);
+ctx.fill();
+ctx.restore();
+}
+
+// 불사조의 울음 (주기적 화염 파동)
+const cryT=worldTime%2.2;
+if(cryT<.5){
+const p=cryT/.5;
+ctx.strokeStyle="#ffcf7a";
+ctx.globalAlpha=(1-p)*.5;
+ctx.lineWidth=2.5;
+ctx.beginPath();
+ctx.arc(0,0,20+p*45,0,Math.PI*2);
+ctx.stroke();
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="blossom"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 겹겹이 도는 벚꽃 소용돌이 (원근감 있는 2겹 궤도)
+for(let layer=0;layer<2;layer++){
+const n=layer===0?7:5;
+const baseR=layer===0?32:52;
+const spd=layer===0?1.2:-.8;
+for(let i=0;i<n;i++){
+const a=worldTime*spd+i*(Math.PI*2/n)+layer*.4;
+const r=baseR+Math.sin(worldTime*2+i+layer)*8;
+const depth=.55+.45*Math.sin(a);
+ctx.save();
+ctx.translate(Math.cos(a)*r,Math.sin(a)*r*.8);
+ctx.scale(depth,depth);
+ctx.rotate(a*1.4+worldTime*2);
+ctx.globalAlpha=.55+depth*.3;
+ctx.fillStyle= i%3===0 ? "#fff0f5" : (i%2 ? "#ffd6e6" : "#ffb3d1");
+for(let k=0;k<5;k++){
+ctx.rotate(Math.PI*2/5);
+ctx.beginPath();
+ctx.ellipse(0,-5,3.2,6.5,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.fillStyle="#ffe9a8";
+ctx.beginPath();
+ctx.arc(0,0,1.6,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+}
+}
+// 개화 펄스 (박동하는 큰 꽃)
+const pulse=(Math.sin(worldTime*1.6)+1)/2;
+ctx.save();
+ctx.rotate(worldTime*.3);
+ctx.globalAlpha=.1+pulse*.08;
+ctx.fillStyle="#ffcfe3";
+for(let k=0;k<6;k++){
+ctx.rotate(Math.PI/3);
+ctx.beginPath();
+ctx.ellipse(0,-58-pulse*10,10,26,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+// 은은한 개화 오라
+ctx.globalAlpha=.28+Math.sin(worldTime*3)*.06;
+const bloom=ctx.createRadialGradient(0,0,4,0,0,50);
+bloom.addColorStop(0,"#ffe6f0");
+bloom.addColorStop(1,"rgba(255,214,230,0)");
+ctx.fillStyle=bloom;
+ctx.beginPath();
+ctx.arc(0,0,50,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="spark"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 궤도를 도는 4개의 테슬라 노드 + 중심 연결 아크
+const nodes=[];
+for(let i=0;i<4;i++){
+const a=worldTime*1.8+i*(Math.PI/2);
+const r=34;
+nodes.push([Math.cos(a)*r,Math.sin(a)*r*.6-6]);
+}
+ctx.strokeStyle="#ffe14d";
+for(const [nx,ny] of nodes){
+ctx.globalAlpha=.25+Math.random()*.25;
+ctx.lineWidth=1+Math.random();
+ctx.beginPath();
+ctx.moveTo(0,0);
+ctx.lineTo(nx+(Math.random()-.5)*4,ny+(Math.random()-.5)*4);
+ctx.stroke();
+ctx.fillStyle="#fff7c2";
+ctx.globalAlpha=.8;
+ctx.beginPath();
+ctx.arc(nx,ny,2.2,0,Math.PI*2);
+ctx.fill();
+}
+// 회전하는 전기 실드 링
+ctx.strokeStyle="#ffe14d";
+ctx.lineWidth=1.3;
+for(let i=0;i<3;i++){
+ctx.globalAlpha=.3;
+ctx.beginPath();
+ctx.ellipse(0,0,32,32*.4,worldTime*1.5+i*(Math.PI/3),0,Math.PI*2);
+ctx.stroke();
+}
+ctx.restore();
+
+// 메인 번개 줄기 + 가지
+const branches=2+Math.floor(Math.random()*2);
+for(let b=0;b<branches;b++){
+const a0=Math.random()*Math.PI*2;
+let x=yoyo.x, y=yoyo.y;
+ctx.strokeStyle= b===0 ? "#fff7c2" : "#ffe14d";
+ctx.lineWidth= b===0 ? 2.2 : 1.2;
+ctx.globalAlpha=.8;
+ctx.beginPath();
+ctx.moveTo(x,y);
+let ang=a0;
+for(let j=0;j<5;j++){
+ang+=(Math.random()-.5)*1.1;
+x+=Math.cos(ang)*9;
+y+=Math.sin(ang)*9;
+ctx.lineTo(x,y);
+if(j===2 && Math.random()<.6){
+let bx=x, by=y, bang=ang+(Math.random()-.5)*1.6;
+ctx.moveTo(x,y);
+for(let k=0;k<2;k++){
+bx+=Math.cos(bang)*6;
+by+=Math.sin(bang)*6;
+ctx.lineTo(bx,by);
+}
+ctx.moveTo(x,y);
+}
+}
+ctx.stroke();
+}
+
+// 주기적 방전 충격파
+const dischargeT=worldTime%1.4;
+if(dischargeT<.4){
+const p=dischargeT/.4;
+ctx.strokeStyle="#fff7c2";
+ctx.globalAlpha=(1-p)*.6;
+ctx.lineWidth=2.5;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,18+p*40,0,Math.PI*2);
+ctx.stroke();
+}
+
+// 코어 플래시
+ctx.globalAlpha=.5+Math.random()*.3;
+const core=ctx.createRadialGradient(yoyo.x,yoyo.y,1,yoyo.x,yoyo.y,22);
+core.addColorStop(0,"#fffef0");
+core.addColorStop(1,"rgba(255,225,77,0)");
+ctx.fillStyle=core;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,22,0,Math.PI*2);
+ctx.fill();
+ctx.globalAlpha=1;
+}
+
+if(type==="abyss"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 나선형 소용돌이 팔 (강착원반 느낌)
+for(let arm=0;arm<3;arm++){
+const baseA=worldTime*.9+arm*(Math.PI*2/3);
+ctx.strokeStyle= arm%2 ? "#1e6091" : "#0d3a56";
+ctx.globalAlpha=.4;
+ctx.lineWidth=6;
+ctx.lineCap="round";
+ctx.beginPath();
+for(let s=0;s<=10;s++){
+const a=baseA+s*.35;
+const r=6+s*4.4;
+const x=Math.cos(a)*r;
+const y=Math.sin(a)*r*.75;
+if(s===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+// 꿈틀대는 촉수 (빨판 텍스처 포함)
+for(let t=0;t<4;t++){
+const baseA=t*(Math.PI/2)+worldTime*.6;
+ctx.strokeStyle="#0d3a56";
+ctx.globalAlpha=.55;
+ctx.lineWidth=4;
+ctx.lineCap="round";
+ctx.beginPath();
+let x=0,y=0;
+ctx.moveTo(x,y);
+const pts=[[0,0]];
+for(let s=1;s<=5;s++){
+const a=baseA+Math.sin(worldTime*1.4+t+s*.7)*.7;
+const r=s*9;
+x=Math.cos(a)*r;
+y=Math.sin(a)*r*.8;
+ctx.lineTo(x,y);
+pts.push([x,y]);
+}
+ctx.stroke();
+ctx.fillStyle="#5fd4ff";
+ctx.globalAlpha=.35;
+for(const [px,py] of pts){
+ctx.beginPath();
+ctx.arc(px,py,1.4,0,Math.PI*2);
+ctx.fill();
+}
+}
+// 소용돌이 링
+for(let i=0;i<3;i++){
+const r=26+i*15+Math.sin(worldTime*1.5+i)*5;
+ctx.strokeStyle="#1e6091";
+ctx.globalAlpha=.3;
+ctx.lineWidth=3;
+ctx.beginPath();
+ctx.arc(0,0,r,worldTime*(1+i*.3),worldTime*(1+i*.3)+Math.PI*1.2);
+ctx.stroke();
+}
+// 심연의 눈 (깜빡임)
+const blink=Math.max(.15,Math.abs(Math.sin(worldTime*.8)));
+ctx.fillStyle="#04121f";
+ctx.globalAlpha=.7;
+ctx.beginPath();
+ctx.arc(0,0,15,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#5fd4ff";
+ctx.globalAlpha=.8*blink;
+ctx.beginPath();
+ctx.ellipse(0,0,7,7*blink,0,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#000";
+ctx.globalAlpha=.9;
+ctx.beginPath();
+ctx.arc(0,0,2.4,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="starfall"){
+ctx.save();
+// 요요를 따라오는 혜성 꼬리 (속도 반대 방향)
+const speed=Math.hypot(yoyo.vx,yoyo.vy);
+if(speed>.3){
+const ang=Math.atan2(-yoyo.vy,-yoyo.vx);
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(ang);
+const tailLen=30+Math.min(60,speed*4);
+const tg=ctx.createLinearGradient(0,0,tailLen,0);
+tg.addColorStop(0,"rgba(255,255,255,.55)");
+tg.addColorStop(1,"rgba(120,180,255,0)");
+ctx.fillStyle=tg;
+ctx.beginPath();
+ctx.moveTo(0,-6);
+ctx.lineTo(tailLen,0);
+ctx.lineTo(0,6);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+// 요요 주변을 도는 반짝이는 성진
+for(let i=0;i<5;i++){
+const a=worldTime*2+i*(Math.PI*2/5);
+const r=40+Math.sin(worldTime*3+i)*6;
+const x=yoyo.x+Math.cos(a)*r;
+const y=yoyo.y+Math.sin(a)*r*.6;
+ctx.globalAlpha=.5+Math.sin(worldTime*5+i)*.3;
+ctx.fillStyle="#e8f6ff";
+ctx.beginPath();
+ctx.arc(x,y,1.8,0,Math.PI*2);
+ctx.fill();
+}
+// 슬립 중 소원 반짝임
+if(yoyo.state==="SLEEP"){
+const tw=Math.abs(Math.sin(worldTime*3));
+ctx.globalAlpha=.3*tw;
+ctx.strokeStyle="#fff";
+ctx.lineWidth=1.5;
+for(let i=0;i<4;i++){
+const a=i*Math.PI/2+worldTime;
+ctx.beginPath();
+ctx.moveTo(yoyo.x+Math.cos(a)*10,yoyo.y+Math.sin(a)*10);
+ctx.lineTo(yoyo.x+Math.cos(a)*26,yoyo.y+Math.sin(a)*26);
+ctx.stroke();
+}
+}
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="celestial"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+// 수직 빛의 기둥
+ctx.globalAlpha=.14+Math.sin(worldTime*2)*.03;
+const pillar=ctx.createLinearGradient(0,-H,0,H);
+pillar.addColorStop(0,"rgba(255,233,168,0)");
+pillar.addColorStop(.5,"#ffe9a8");
+pillar.addColorStop(1,"rgba(255,233,168,0)");
+ctx.fillStyle=pillar;
+ctx.fillRect(-10,-H,20,H*2);
+ctx.globalAlpha=1;
+
+// 다층 만다라 링
+for(let layer=0;layer<3;layer++){
+const n=6+layer*2;
+const r=22+layer*14;
+ctx.save();
+ctx.rotate(worldTime*(layer%2?.4:-.4));
+for(let i=0;i<n;i++){
+ctx.rotate(Math.PI*2/n);
+ctx.fillStyle="#ffe9a8";
+ctx.globalAlpha=.16-layer*.03;
+ctx.beginPath();
+ctx.ellipse(0,-r,4,10,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+}
+// 방사광선
+for(let i=0;i<10;i++){
+ctx.rotate(Math.PI/5);
+ctx.fillStyle="#ffe9a8";
+ctx.globalAlpha=.12;
+ctx.fillRect(0,-1.5,70+Math.sin(worldTime*2+i)*12,3);
+}
+// 궤도를 도는 3개의 빛의 구슬
+for(let i=0;i<3;i++){
+const a=worldTime*1.1+i*(Math.PI*2/3);
+const r=58;
+const ox=Math.cos(a)*r;
+const oy=Math.sin(a)*r*.5;
+const og=ctx.createRadialGradient(ox,oy,0,ox,oy,7);
+og.addColorStop(0,"#fffef0");
+og.addColorStop(1,"rgba(255,239,168,0)");
+ctx.fillStyle=og;
+ctx.globalAlpha=.8;
+ctx.beginPath();
+ctx.arc(ox,oy,7,0,Math.PI*2);
+ctx.fill();
+}
+// 중심 성광
+ctx.globalAlpha=.55;
+const cg=ctx.createRadialGradient(0,0,2,0,0,45);
+cg.addColorStop(0,"#fffbe6dd");
+cg.addColorStop(.5,"#ffe9a888");
+cg.addColorStop(1,"rgba(255,233,168,0)");
+ctx.fillStyle=cg;
+ctx.beginPath();
+ctx.arc(0,0,45,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+ctx.globalAlpha=1;
+}
+
+if(type==="time"){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+const sand="#d8b27a";
+const sandLight="#f3d39a";
+const t=worldTime;
+
+ctx.strokeStyle=sand+"99";
+ctx.lineWidth=1.5;
+ctx.globalAlpha=.65;
+ctx.beginPath();
+ctx.arc(0,0,48+Math.sin(t*1.2)*3,t*.35,t*.35+Math.PI*1.65);
+ctx.stroke();
+
+ctx.strokeStyle=sandLight+"55";
+ctx.beginPath();
+ctx.arc(0,0,58+Math.sin(t*.8)*4,-t*.22,-t*.22+Math.PI*1.2);
+ctx.stroke();
+
+if(yoyo.state==="READY" || Math.abs(yoyo.spin)<1){
+const currentGrain=Math.floor(t);
+const fallDuration=Math.max(2.4,Math.min(4.2,(H-yoyo.y)/180));
+for(let g=currentGrain-4; g<=currentGrain; g++){
+const elapsed=t-g;
+if(elapsed<0 || elapsed>fallDuration) continue;
+const seed=Math.abs(Math.sin(g*127.731+17.19)*43758.5453)%1;
+const gx=(seed-.5)*10;
+const gy=4+(elapsed/fallDuration)*Math.max(20,H-yoyo.y);
+ctx.globalAlpha=Math.min(1, elapsed<.15?elapsed/.15:1-(elapsed/fallDuration)*.18);
+ctx.fillStyle=seed>.78?sandLight:sand;
+ctx.shadowColor=sand;
+ctx.shadowBlur=7;
+ctx.beginPath();
+ctx.arc(gx+Math.sin(elapsed*5+g)*.8,gy,1.5+(g%3)*.35,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0;
+}
+}
+
+if(Math.abs(yoyo.spin)>1 || Math.hypot(yoyo.vx,yoyo.vy)>.8){
+const intensity=Math.min(22,Math.floor(3+Math.abs(yoyo.spin)*.06+Math.hypot(yoyo.vx,yoyo.vy)*.35));
+for(let i=0;i<intensity;i++){
+const a=t*(1.8+i*.035)+i*.72;
+const r=22+(i*13)%38;
+const wobble=Math.sin(t*4+i)*5;
+ctx.globalAlpha=.18+((i*13)%7)/18;
+ctx.fillStyle=i%4===0?sandLight:sand;
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r+wobble,Math.sin(a)*r,1+((i*7)%3)*.45,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=.16;
+ctx.strokeStyle=sandLight;
+ctx.lineWidth=2;
+for(let i=0;i<4;i++){
+const rr=30+i*7;
+ctx.beginPath();
+ctx.arc(0,0,rr,t*1.7+i,t*1.7+i+.65);
+ctx.stroke();
+}
+}
+
+const core=ctx.createRadialGradient(0,0,1,0,0,30);
+core.addColorStop(0,sandLight+"55");
+core.addColorStop(1,"rgba(216,178,122,0)");
+ctx.globalAlpha=.8;
+ctx.fillStyle=core;
+ctx.beginPath();
+ctx.arc(0,0,30,0,Math.PI*2);
+ctx.fill();
+
+ctx.restore();
+ctx.globalAlpha=1;
+}
+}
+
+/* =========================================================
+BACKGROUND
+========================================================= */
+const bgParticles=[];
+for(let i=0;i<140;i++){
+bgParticles.push({
+x:Math.random(), y:Math.random(),
+s:.4+Math.random()*1.8,
+v:.2+Math.random()*1.2,
+p:Math.random()*10
+});
+}
+const sakuraParticles=[];
+for(let i=0;i<50;i++){
+sakuraParticles.push({
+x:Math.random(),
+y:Math.random(),
+s:3+Math.random()*4,
+v:.3+Math.random()*.6,
+sway:Math.random()*10,
+rot:Math.random()*Math.PI*2
+});
+}
+
+function drawBackground(){
+const b=S.background;
+
+if(b==="night"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#15264d");
+g.addColorStop(.55,"#07132d");
+g.addColorStop(1,"#02040b");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+drawStars(.2);
+return;
+}
+if(b==="stars"){
+ctx.fillStyle="#01030b";
+ctx.fillRect(0,0,W,H);
+drawStars(.6);
+return;
+}
+if(b==="matrix"){
+ctx.fillStyle="#010906";
+ctx.fillRect(0,0,W,H);
+ctx.font="14px monospace";
+ctx.fillStyle="#39ff88";
+for(const p of bgParticles){
+p.y+=.006*p.v;
+if(p.y>1.2) p.y=-.2;
+ctx.globalAlpha=.4;
+ctx.fillText(Math.random()>.5?"1":"0", p.x*W, p.y*H);
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="ocean"){
+gradient("#02132c","#087f91");
+drawWaves("#8be9ff",.2,45);
+return;
+}
+if(b==="sunset"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#180a36");
+g.addColorStop(.45,"#a83d70");
+g.addColorStop(1,"#ff8945");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#ffd37a";
+ctx.beginPath();
+ctx.arc(W*.7+Math.sin(worldTime*.15)*W*.2, H*.55, 55, 0, Math.PI*2);
+ctx.fill();
+return;
+}
+if(b==="aurora" || b==="aurora2"){
+ctx.fillStyle="#020616";
+ctx.fillRect(0,0,W,H);
+for(let k=0;k<6;k++){
+ctx.beginPath();
+ctx.moveTo(0,H*.15+k*35);
+for(let x=0;x<=W;x+=30){
+const y=H*.22+k*38+Math.sin(x*.006+worldTime*.4+k)*55;
+ctx.lineTo(x,y);
+}
+ctx.lineTo(W,H);
+ctx.lineTo(0,H);
+ctx.fillStyle= k%2 ? "rgba(80,80,255,.08)" : "rgba(30,255,190,.12)";
+ctx.fill();
+}
+return;
+}
+if(b==="space" || b==="galaxy2"){
+ctx.fillStyle="#01010a";
+ctx.fillRect(0,0,W,H);
+ctx.save();
+ctx.translate(W/2,H/2);
+ctx.rotate(worldTime*.03);
+for(let i=0;i<100;i++){
+const a=i*.45;
+const r=30+(i%20)*35;
+ctx.fillStyle=`hsla(${220+i%80},100%,75%,.5)`;
+ctx.fillRect(Math.cos(a)*r, Math.sin(a)*r*.55, 1+(i%2), 1+(i%2));
+}
+ctx.restore();
+return;
+}
+if(b==="cyber"){
+ctx.fillStyle="#030510";
+ctx.fillRect(0,0,W,H);
+const off=(worldTime*30)%40;
+ctx.strokeStyle="#00eaff35";
+for(let x=-H;x<W+H;x+=40){
+ctx.beginPath();
+ctx.moveTo(x+off,0);
+ctx.lineTo(x+H+off,H);
+ctx.stroke();
+}
+for(let y=0;y<H+40;y+=40){
+ctx.beginPath();
+ctx.moveTo(0,y+off);
+ctx.lineTo(W,y+off);
+ctx.stroke();
+}
+return;
+}
+if(b==="volcano" || b==="lava"){
+gradient("#08020a","#ff3b0a");
+for(let i=0;i<35;i++){
+const x=(i*97+worldTime*30)%W;
+const y=H-((i*71+worldTime*70)%H);
+ctx.fillStyle="#ff8a3d";
+ctx.globalAlpha=.35;
+ctx.fillRect(x,y,3,3);
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="storm"){
+ctx.fillStyle="#02040d";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<10;i++){
+ctx.fillStyle="#11182a";
+ctx.beginPath();
+ctx.arc((i*130+worldTime*20)%W, 80+(i%5)*50, 50, 0, Math.PI*2);
+ctx.fill();
+}
+if(Math.sin(worldTime*2.5)>.97){
+ctx.fillStyle="rgba(255,255,255,.16)";
+ctx.fillRect(0,0,W,H);
+}
+return;
+}
+if(b==="neon"){
+ctx.fillStyle="#05010d";
+ctx.fillRect(0,0,W,H);
+const horizon=H*.7;
+for(let x=0;x<W;x+=35){
+const h=50+((x*13)%160);
+ctx.fillStyle= x%70 ? "#111a3c" : "#27103e";
+ctx.fillRect(x,horizon-h,25,h);
+}
+ctx.strokeStyle="#00eaff55";
+for(let x=0;x<W;x+=45){
+ctx.beginPath();
+ctx.moveTo(W/2,horizon);
+ctx.lineTo(x,H);
+ctx.stroke();
+}
+return;
+}
+if(b==="crystal"){
+ctx.fillStyle="#05051a";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<30;i++){
+const x=i*57%W;
+const h=80+Math.sin(worldTime+i)*25;
+ctx.fillStyle= i%2 ? "rgba(77,231,255,.13)" : "rgba(189,108,255,.13)";
+ctx.beginPath();
+ctx.moveTo(x,H);
+ctx.lineTo(x+20,H-h);
+ctx.lineTo(x+40,H);
+ctx.fill();
+}
+return;
+}
+if(b==="desert"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#28164d");
+g.addColorStop(.5,"#e98a58");
+g.addColorStop(1,"#ffd07a");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#ffdf9a";
+ctx.beginPath();
+ctx.arc(W*.7+Math.sin(worldTime*.1)*50, H*.35, 60, 0, Math.PI*2);
+ctx.fill();
+return;
+}
+if(b==="forest"){
+ctx.fillStyle="#020d08";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<35;i++){
+const x=i*83%W;
+const sway=Math.sin(worldTime+i)*8;
+ctx.fillStyle="#073b24";
+ctx.beginPath();
+ctx.moveTo(x,H);
+ctx.lineTo(x+30+sway,H*.35);
+ctx.lineTo(x+60,H);
+ctx.fill();
+}
+return;
+}
+if(b==="moon"){
+ctx.fillStyle="#03040a";
+ctx.fillRect(0,0,W,H);
+const mx=W*.7+Math.sin(worldTime*.1)*30;
+const my=H*.3;
+ctx.fillStyle="#ddd";
+ctx.beginPath();
+ctx.arc(mx,my,80,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#999";
+for(let i=0;i<18;i++){
+ctx.beginPath();
+ctx.arc(mx+(i*37%100)-50, my+(i*29%100)-50, 4+i%7, 0, Math.PI*2);
+ctx.fill();
+}
+return;
+}
+if(b==="plasma" || b==="electric"){
+ctx.fillStyle="#02000a";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<7;i++){
+const x=W*.5+Math.sin(worldTime*.7+i)*W*.45;
+const g=ctx.createRadialGradient(x,H*.5,0,x,H*.5,180);
+g.addColorStop(0,`hsla(${i*50+worldTime*40},100%,60%,.25)`);
+g.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+}
+return;
+}
+if(b==="dimension" || b==="fractal"){
+ctx.fillStyle="#03010c";
+ctx.fillRect(0,0,W,H);
+ctx.save();
+ctx.translate(W/2,H/2);
+ctx.rotate(worldTime*.2);
+for(let i=0;i<12;i++){
+ctx.rotate(Math.PI/6);
+ctx.strokeStyle=`hsla(${i*30+worldTime*80},100%,70%,.25)`;
+ctx.strokeRect(-100-i*15,-100-i*15,200+i*30,200+i*30);
+}
+ctx.restore();
+return;
+}
+if(b==="void" || b==="black"){
+ctx.fillStyle="#000";
+ctx.fillRect(0,0,W,H);
+const g=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,Math.max(W,H)*.7);
+g.addColorStop(0,"#210044");
+g.addColorStop(.45,"#070010");
+g.addColorStop(1,"#000");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+return;
+}
+if(b==="underwater"){
+gradient("#00152b","#000812");
+for(let i=0;i<25;i++){
+const x=(i*73+worldTime*15)%W;
+const y=H-((i*91+worldTime*20)%H);
+ctx.fillStyle="#49d9ff";
+ctx.globalAlpha=.2;
+ctx.beginPath();
+ctx.arc(x,y,2+i%5,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="quantum" || b==="hologram"){
+ctx.fillStyle="#02020a";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<65;i++){
+const a=i*.7+worldTime;
+const r=80+i*8+Math.sin(worldTime+i)*30;
+ctx.fillStyle=`hsla(${i*8+worldTime*80},100%,70%,.5)`;
+ctx.fillRect(W/2+Math.cos(a)*r, H/2+Math.sin(a)*r, 2,2);
+}
+return;
+}
+if(b==="frost"){
+gradient("#041126","#4ca8d8");
+for(let i=0;i<20;i++){
+ctx.strokeStyle="#c9f7ff22";
+ctx.beginPath();
+ctx.moveTo(i*80,0);
+ctx.lineTo(i*60,H);
+ctx.stroke();
+}
+return;
+}
+if(b==="dream"){
+gradient("#12052b","#082d4d");
+for(let i=0;i<20;i++){
+ctx.fillStyle=`hsla(${i*20+worldTime*20},100%,70%,.12)`;
+ctx.beginPath();
+ctx.arc((i*97)%W, H*.5+Math.sin(worldTime+i)*150, 50, 0, Math.PI*2);
+ctx.fill();
+}
+return;
+}
+if(b==="transcend"){
+ctx.fillStyle="#000";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<16;i++){
+ctx.strokeStyle=`hsla(${i*25+worldTime*80},100%,70%,.25)`;
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(W/2,H/2, 60+i*35+Math.sin(worldTime+i)*10, worldTime+i, worldTime+i+Math.PI*1.5);
+ctx.stroke();
+}
+return;
+}
+if(b==="sakura"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#3a1f3d");
+g.addColorStop(.5,"#a86b8f");
+g.addColorStop(1,"#f4c9d6");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+
+for(let i=0;i<6;i++){
+const sway=Math.sin(worldTime*.4+i)*10;
+ctx.strokeStyle="rgba(60,25,40,.5)";
+ctx.lineWidth=6;
+ctx.beginPath();
+ctx.moveTo(i*W/6+sway, 0);
+ctx.quadraticCurveTo(i*W/6+40+sway, H*.25, i*W/6-20+sway, H*.55);
+ctx.stroke();
+}
+
+for(const p of sakuraParticles){
+p.y+=.0025*p.v;
+p.rot+=.01;
+if(p.y>1.15){ p.y=-.1; p.x=Math.random(); }
+const x=(p.x*W)+Math.sin(worldTime*.6+p.sway)*20;
+const y=p.y*H;
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(p.rot);
+ctx.fillStyle="#ffd6e6";
+ctx.globalAlpha=.75;
+for(let k=0;k<5;k++){
+ctx.rotate(Math.PI*2/5);
+ctx.beginPath();
+ctx.ellipse(0,-p.s*.6,p.s*.5,p.s,0,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="autumn"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#3d2410");
+g.addColorStop(.5,"#a5591f");
+g.addColorStop(1,"#e8a84a");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+for(const p of sakuraParticles){
+p.y+=.0032*p.v;
+p.rot+=.008;
+if(p.y>1.15){ p.y=-.1; p.x=Math.random(); }
+const x=(p.x*W)+Math.sin(worldTime*.5+p.sway)*24;
+const y=p.y*H;
+ctx.save();
+ctx.translate(x,y);
+ctx.rotate(p.rot);
+ctx.fillStyle= p.s%2>1 ? "#d9722c" : "#e8b33d";
+ctx.globalAlpha=.8;
+ctx.beginPath();
+ctx.moveTo(0,-6);
+ctx.lineTo(5,3);
+ctx.lineTo(0,7);
+ctx.lineTo(-5,3);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="rain"){
+ctx.fillStyle="#050a14";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<6;i++){
+ctx.fillStyle="#0d1730";
+ctx.beginPath();
+ctx.moveTo(i*W/6,H*.6);
+ctx.lineTo(i*W/6+W/12,H*.4);
+ctx.lineTo(i*W/6+W/6,H*.6);
+ctx.fill();
+}
+ctx.strokeStyle="#8fb0e0";
+ctx.lineWidth=1.2;
+for(const p of bgParticles){
+const x=p.x*W;
+const y=((p.y+worldTime*(1.2+p.v))%1)*H;
+ctx.globalAlpha=.3;
+ctx.beginPath();
+ctx.moveTo(x,y);
+ctx.lineTo(x-4,y+16);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="coral"){
+gradient("#012e3d","#0891a8");
+for(let i=0;i<20;i++){
+const x=i*53%W;
+const sway=Math.sin(worldTime+i)*10;
+ctx.fillStyle= i%2 ? "#ff7aa8" : "#ffb84d";
+ctx.globalAlpha=.35;
+ctx.beginPath();
+ctx.moveTo(x,H);
+ctx.quadraticCurveTo(x+15+sway,H-60,x+5,H-100);
+ctx.quadraticCurveTo(x-10+sway,H-60,x,H);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+for(let i=0;i<14;i++){
+const bx=(i*97+worldTime*20)%W;
+const by=(i*67+worldTime*15)%H;
+ctx.fillStyle="#e8fbff";
+ctx.globalAlpha=.25;
+ctx.beginPath();
+ctx.arc(bx,by,2+i%3,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+return;
+}
+if(b==="nursery"){
+ctx.fillStyle="#03020f";
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<3;i++){
+const x=W*(.25+i*.3);
+const y=H*(.3+((i*.2)%.4));
+const g=ctx.createRadialGradient(x,y,0,x,y,160);
+g.addColorStop(0,`hsla(${300+i*40+worldTime*10},90%,70%,.28)`);
+g.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+}
+drawStars(.35);
+return;
+}
+if(b==="temple"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#1a1030");
+g.addColorStop(.55,"#4a2f6b");
+g.addColorStop(1,"#c99b5c");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+for(let i=0;i<7;i++){
+const x=W*(.08+i*.13);
+ctx.fillStyle="rgba(20,10,35,.55)";
+ctx.fillRect(x,H*.55,18,H*.45);
+ctx.beginPath();
+ctx.arc(x+9,H*.55,9,Math.PI,0);
+ctx.fill();
+}
+for(let i=0;i<18;i++){
+const a=i*.9+worldTime*.3;
+const r=60+i*7;
+ctx.strokeStyle="#ffe9a8";
+ctx.globalAlpha=.12;
+ctx.beginPath();
+ctx.arc(W/2,H*.35,r,a,a+1.4);
+ctx.stroke();
+}
+ctx.globalAlpha=1;
+return;
+}
+
+if(b==="glasscity"){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,"#1b1f3a");
+g.addColorStop(.5,"#3d4a7a");
+g.addColorStop(1,"#8fa8d9");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+
+for(let i=0;i<9;i++){
+const x=(i*97)%W;
+const h=H*(.15+((i*37)%40)/100);
+ctx.fillStyle="rgba(10,14,30,.5)";
+ctx.fillRect(x,H-h*.4,26,h*.4);
+}
+
+const towerCount=6;
+for(let i=0;i<towerCount;i++){
+const tw=W/towerCount;
+const x=i*tw+tw*.15;
+const w=tw*.7;
+const h=H*(.4+((i*53)%40)/100);
+const y=H-h;
+const grad=ctx.createLinearGradient(x,y,x,H);
+grad.addColorStop(0,"rgba(200,230,255,.18)");
+grad.addColorStop(1,"rgba(140,180,230,.08)");
+ctx.fillStyle=grad;
+ctx.fillRect(x,y,w,h);
+ctx.strokeStyle="rgba(255,255,255,.25)";
+ctx.lineWidth=1;
+ctx.strokeRect(x,y,w,h);
+
+for(let ry=y+10;ry<H-6;ry+=16){
+for(let rx=x+6;rx<x+w-6;rx+=14){
+const lit=((i*7+Math.floor(ry)+Math.floor(rx))%9===0);
+ctx.fillStyle= lit ? "rgba(255,240,180,.6)" : "rgba(255,255,255,.08)";
+ctx.fillRect(rx,ry,6,8);
+}
+}
+
+const sweepX=x+((worldTime*40+i*60)%(w+60))-30;
+const sg=ctx.createLinearGradient(sweepX,y,sweepX+30,y);
+sg.addColorStop(0,"rgba(255,255,255,0)");
+sg.addColorStop(.5,"rgba(255,255,255,.25)");
+sg.addColorStop(1,"rgba(255,255,255,0)");
+ctx.save();
+ctx.beginPath();
+ctx.rect(x,y,w,h);
+ctx.clip();
+ctx.fillStyle=sg;
+ctx.fillRect(sweepX,y,30,h);
+ctx.restore();
+}
+
+for(let i=0;i<16;i++){
+const bx=(i*83+worldTime*10)%W;
+const by=H*.15+((i*47)%(H*.6));
+ctx.globalAlpha=.15+(i%4)*.05;
+ctx.fillStyle="#fff6d6";
+ctx.beginPath();
+ctx.arc(bx,by,2+i%3,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+return;
+}
+
+gradient("#05051b","#11145a");
+for(let i=0;i<25;i++){
+ctx.fillStyle=`hsla(${i*20+worldTime*30},100%,70%,.25)`;
+ctx.beginPath();
+ctx.arc((i*97)%W,(i*61)%H,10+Math.sin(worldTime+i)*6,0,Math.PI*2);
+ctx.fill();
+}
+}
+function gradient(a,b){
+const g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,a);
+g.addColorStop(1,b);
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
+}
+function drawStars(speed){
+for(const p of bgParticles){
+const x=(p.x+worldTime*.003*speed*p.v)%1;
+const y=p.y+Math.sin(worldTime+p.p)*.002;
+ctx.globalAlpha=.2+.5*p.s/2;
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(x*W,y*H,p.s,0,Math.PI*2);
+ctx.fill();
+}
+ctx.globalAlpha=1;
+}
+function drawWaves(color,alpha,amp){
+ctx.save();
+ctx.strokeStyle=color;
+ctx.globalAlpha=alpha;
+for(let j=0;j<6;j++){
+ctx.beginPath();
+for(let x=0;x<=W;x+=15){
+const y=H*.2+j*70+Math.sin(x*.01+worldTime+j)*amp;
+if(x===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+ctx.restore();
+}
+
+/* =========================================================
+YOYO DRAW
+========================================================= */
+function drawYoyo(){
+ctx.save();
+ctx.translate(yoyo.x,yoyo.y);
+ctx.rotate(yoyo.angle);
+
+const type=skins[S.skin]?.[2]|| "circle";
+
+if(type==="circle") disk("#2672e8");
+else if(type==="atom"){
+disk("#244caa");
+ctx.strokeStyle="#8ff";
+ctx.lineWidth=3;
+for(let i=0;i<3;i++){
+ctx.save();
+ctx.rotate(i*Math.PI/3);
+ctx.beginPath();
+ctx.ellipse(0,0,48,17,0,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+}
+}
+else if(type==="gear"){
+ctx.fillStyle="#64748b";
+ctx.beginPath();
+for(let i=0;i<32;i++){
+const a=i*Math.PI/16;
+const r= i%2 ? 31 : 42;
+ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+}
+ctx.closePath();
+ctx.fill();
+}
+else if(type==="crystal") polygon(8,40,"#38e8ff");
+else if(type==="portal"){
+ring("#a855f7",10,32);
+ring("#22d3ee",5,20);
+}
+else if(type==="solar") sunShape("#facc15","#fb923c");
+else if(type==="void") orb("#000","#a855f7");
+else if(type==="ufo"){
+ctx.fillStyle="#94a3b8";
+ctx.beginPath();
+ctx.ellipse(0,0,43,19,0,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#67e8f9";
+ctx.beginPath();
+ctx.ellipse(0,-5,21,12,0,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="orb") orb("#fff","#312e81");
+else if(type==="dna"){
+ctx.strokeStyle="#22d3ee";
+ctx.lineWidth=4;
+for(let k=-1;k<=1;k+=2){
+ctx.beginPath();
+for(let i=-35;i<=35;i+=3){
+const x=k*18*Math.sin(i*.11);
+if(i===-35) ctx.moveTo(x,i);
+else ctx.lineTo(x,i);
+}
+ctx.stroke();
+}
+}
+else if(type==="star") starShape("#ffe66d");
+else if(type==="flame") starShape("#ff6b1a");
+else if(type==="reactor"){
+ring("#5eeaff",6,30);
+ctx.fillStyle="#111827";
+ctx.beginPath();
+ctx.arc(0,0,18,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(0,0,6,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="galaxy") orb("#160b3b","#8b7cff");
+else if(type==="diamond") polygon(4,43,"#38d9ff");
+else if(type==="cyber"){
+ctx.strokeStyle="#00eaff";
+ctx.lineWidth=5;
+ctx.strokeRect(-35,-35,70,70);
+ctx.fillStyle="#071c2c";
+ctx.fillRect(-25,-25,50,50);
+}
+else if(type==="sun") sunShape("#ffd42a","#ff7b00");
+else if(type==="moon"){
+ctx.fillStyle="#ddd";
+ctx.beginPath();
+ctx.arc(0,0,39,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#666";
+ctx.beginPath();
+ctx.arc(12,-10,33,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="blackhole"){
+ring("#b15cff",7,38);
+ctx.fillStyle="#000";
+ctx.beginPath();
+ctx.arc(0,0,26,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="clock"){
+ctx.fillStyle="#e8dcc5";
+ctx.beginPath();
+ctx.arc(0,0,39,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle="#6b6255";
+ctx.lineWidth=3;
+ctx.stroke();
+for(let i=0;i<12;i++){
+const a=i*Math.PI/6;
+ctx.save();
+ctx.rotate(a);
+ctx.strokeStyle="#4b4338";
+ctx.lineWidth= i%3===0 ? 3 : 1.5;
+ctx.beginPath();
+ctx.moveTo(0,-33);
+ctx.lineTo(0,-28);
+ctx.stroke();
+ctx.restore();
+}
+ctx.save();
+ctx.rotate(clockRotation);
+ctx.strokeStyle="#252525";
+ctx.lineWidth=3;
+ctx.lineCap="round";
+ctx.beginPath();
+ctx.moveTo(0,4);
+ctx.lineTo(0,-27);
+ctx.stroke();
+ctx.restore();
+ctx.save();
+ctx.rotate(clockRotation/12);
+ctx.strokeStyle="#111";
+ctx.lineWidth=5;
+ctx.lineCap="round";
+ctx.beginPath();
+ctx.moveTo(0,4);
+ctx.lineTo(0,-19);
+ctx.stroke();
+ctx.restore();
+ctx.fillStyle="#222";
+ctx.beginPath();
+ctx.arc(0,0,4,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="infinity"){
+ctx.strokeStyle="#fff";
+ctx.lineWidth=7;
+ctx.beginPath();
+ctx.moveTo(-30,0);
+ctx.bezierCurveTo(-30,-35,0,-35,0,0);
+ctx.bezierCurveTo(0,35,30,35,30,0);
+ctx.bezierCurveTo(30,-35,0,-35,0,0);
+ctx.bezierCurveTo(0,35,-30,35,-30,0);
+ctx.stroke();
+}
+else if(type==="hex") polygon(6,40,"#44eaff");
+else if(type==="plasma") orb("#fff","#ff00aa");
+else if(type==="crown"){
+ctx.fillStyle="#ffd700";
+ctx.beginPath();
+ctx.moveTo(-40,25);
+ctx.lineTo(-30,-25);
+ctx.lineTo(-10,0);
+ctx.lineTo(0,-30);
+ctx.lineTo(10,0);
+ctx.lineTo(30,-25);
+ctx.lineTo(40,25);
+ctx.closePath();
+ctx.fill();
+}
+else if(type==="spiral"){
+ctx.strokeStyle="#8b7cff";
+ctx.lineWidth=7;
+ctx.beginPath();
+for(let i=0;i<50;i++){
+const a=i*.25;
+const r=i*.7;
+const x=Math.cos(a)*r;
+const y=Math.sin(a)*r;
+if(i===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+}
+ctx.stroke();
+}
+else if(type==="atom2"){
+disk("#6d28d9");
+ctx.strokeStyle="#fff";
+ctx.lineWidth=2;
+for(let i=0;i<4;i++){
+ctx.save();
+ctx.rotate(i*Math.PI/4);
+ctx.beginPath();
+ctx.ellipse(0,0,48,12,0,0,Math.PI*2);
+ctx.stroke();
+ctx.restore();
+}
+}
+else if(type==="nebula") orb("#ff66cc","#312e81");
+else if(type==="eclipse"){
+ctx.fillStyle="#ffdf70";
+ctx.beginPath();
+ctx.arc(0,0,38,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#000";
+ctx.beginPath();
+ctx.arc(12,-8,34,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="dimensional"){
+ring("#ff66ff",5,35);
+ring("#22d3ee",3,24);
+ring("#fff",2,13);
+}
+else if(type==="omega"){
+ctx.strokeStyle="#fff";
+ctx.lineWidth=7;
+ctx.beginPath();
+ctx.arc(0,0,35,Math.PI,0);
+ctx.lineTo(28,38);
+ctx.moveTo(-28,38);
+ctx.lineTo(-35,0);
+ctx.stroke();
+}
+else if(type==="god"){
+for(let i=0;i<8;i++){
+ctx.save();
+ctx.rotate(i*Math.PI/4);
+ctx.fillStyle=`hsl(${i*45},100%,65%)`;
+ctx.fillRect(0,-4,50,8);
+ctx.restore();
+}
+orb("#fff","#8b7cff");
+}
+else if(type==="phoenix"){
+ctx.save();
+for(let side=-1;side<=1;side+=2){
+ctx.save();
+ctx.scale(side,1);
+ctx.fillStyle="#ff5a1f";
+ctx.beginPath();
+ctx.moveTo(4,-4);
+ctx.quadraticCurveTo(46,-30,56,-4);
+ctx.quadraticCurveTo(40,4,28,2);
+ctx.quadraticCurveTo(44,14,42,26);
+ctx.quadraticCurveTo(24,18,10,10);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle="#ffcf5c";
+ctx.beginPath();
+ctx.moveTo(10,-2);
+ctx.quadraticCurveTo(34,-16,44,-4);
+ctx.quadraticCurveTo(30,0,22,2);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+ctx.restore();
+const g=ctx.createRadialGradient(-8,-10,2,0,0,26);
+g.addColorStop(0,"#fff3cf");
+g.addColorStop(.4,"#ff9d3d");
+g.addColorStop(1,"#7a1a00");
+ctx.fillStyle=g;
+ctx.beginPath();
+ctx.arc(0,0,26,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#ffdd8a";
+ctx.beginPath();
+ctx.moveTo(0,-26);
+ctx.lineTo(6,-38);
+ctx.lineTo(-6,-38);
+ctx.closePath();
+ctx.fill();
+}
+else if(type==="arrow"){
+ctx.fillStyle="#38bdf8";
+ctx.beginPath();
+ctx.moveTo(0,-42);
+ctx.lineTo(16,-6);
+ctx.lineTo(6,-6);
+ctx.lineTo(6,30);
+ctx.lineTo(-6,30);
+ctx.lineTo(-6,-6);
+ctx.lineTo(-16,-6);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle="#e0f7ff";
+ctx.lineWidth=2;
+ctx.stroke();
+}
+else if(type==="yinyang"){
+ctx.beginPath();
+ctx.arc(0,0,38,Math.PI/2,Math.PI*1.5);
+ctx.fillStyle="#fff";
+ctx.fill();
+ctx.beginPath();
+ctx.arc(0,0,38,Math.PI*1.5,Math.PI/2);
+ctx.fillStyle="#111";
+ctx.fill();
+ctx.beginPath();
+ctx.arc(0,-19,19,0,Math.PI*2);
+ctx.fillStyle="#fff";
+ctx.fill();
+ctx.beginPath();
+ctx.arc(0,19,19,0,Math.PI*2);
+ctx.fillStyle="#111";
+ctx.fill();
+ctx.beginPath();
+ctx.arc(0,-19,5,0,Math.PI*2);
+ctx.fillStyle="#111";
+ctx.fill();
+ctx.beginPath();
+ctx.arc(0,19,5,0,Math.PI*2);
+ctx.fillStyle="#fff";
+ctx.fill();
+ctx.strokeStyle="#666";
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.arc(0,0,38,0,Math.PI*2);
+ctx.stroke();
+}
+else if(type==="dragon"){
+disk("#0f6b3a");
+for(let ring=0;ring<3;ring++){
+const r=14+ring*9;
+for(let i=0;i<10;i++){
+const a=i*Math.PI/5+ring*.3;
+ctx.fillStyle= ring%2 ? "#1fae63" : "#0c4a29";
+ctx.globalAlpha=.85;
+ctx.beginPath();
+ctx.arc(Math.cos(a)*r,Math.sin(a)*r,4,0,Math.PI*2);
+ctx.fill();
+}
+}
+ctx.globalAlpha=1;
+ctx.fillStyle="#ffe066";
+ctx.beginPath();
+ctx.ellipse(0,0,7,4,0,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="#111";
+ctx.beginPath();
+ctx.ellipse(0,0,2.5,4,0,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="angel"){
+ring("#fff7cf",4,40);
+for(let side=-1;side<=1;side+=2){
+ctx.save();
+ctx.scale(side,1);
+ctx.fillStyle="#f5f5ff";
+ctx.globalAlpha=.85;
+ctx.beginPath();
+ctx.moveTo(6,-2);
+ctx.quadraticCurveTo(40,-28,52,-6);
+ctx.quadraticCurveTo(34,0,24,4);
+ctx.quadraticCurveTo(38,16,34,28);
+ctx.quadraticCurveTo(18,18,8,8);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+ctx.globalAlpha=1;
+orb("#fff","#c9d8ff");
+}
+else if(type==="titan"){
+ctx.fillStyle="#3a3f4d";
+ctx.beginPath();
+for(let i=0;i<8;i++){
+const a=i*Math.PI/4;
+const r= i%2 ? 30 : 44;
+ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+}
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle="#8b93a8";
+ctx.lineWidth=2;
+ctx.stroke();
+const g=ctx.createRadialGradient(0,0,2,0,0,20);
+g.addColorStop(0,"#ff5a4d");
+g.addColorStop(1,"#3a0a08");
+ctx.fillStyle=g;
+ctx.beginPath();
+ctx.arc(0,0,20,0,Math.PI*2);
+ctx.fill();
+}
+else if(type==="glass"){
+// 진짜 투명 요요: 거의 채우지 않고 테두리와 유리 하이라이트만으로 표현
+ctx.save();
+ctx.globalAlpha=.07;
+ctx.fillStyle="#eaffff";
+ctx.beginPath();
+ctx.arc(0,0,34,0,Math.PI*2);
+ctx.fill();
+ctx.restore();
+
+ctx.strokeStyle="rgba(255,255,255,.65)";
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.arc(0,0,34,0,Math.PI*2);
+ctx.stroke();
+
+ctx.strokeStyle="rgba(160,225,255,.3)";
+ctx.lineWidth=1;
+ctx.beginPath();
+ctx.arc(0,0,23,0,Math.PI*2);
+ctx.stroke();
+
+// 유리 반사 하이라이트
+ctx.strokeStyle="rgba(255,255,255,.6)";
+ctx.lineWidth=3;
+ctx.lineCap="round";
+ctx.beginPath();
+ctx.arc(0,0,26,-2.5,-1.7);
+ctx.stroke();
+
+ctx.strokeStyle="rgba(255,255,255,.3)";
+ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.arc(0,0,14,-2.3,-1.9);
+ctx.stroke();
+
+// 가장자리 굴절 톤
+ctx.strokeStyle="rgba(120,200,255,.18)";
+ctx.lineWidth=5;
+ctx.beginPath();
+ctx.arc(0,0,31,0,Math.PI*2);
+ctx.stroke();
+}
+
+if(type==="glass"){
+ctx.fillStyle="rgba(255,255,255,.5)";
+ctx.beginPath();
+ctx.arc(0,0,3,0,Math.PI*2);
+ctx.fill();
+}else{
+ctx.fillStyle="#fff";
+ctx.beginPath();
+ctx.arc(0,0,5,0,Math.PI*2);
+ctx.fill();
+}
+
+ctx.restore();
+}
+function disk(color){
+const g=ctx.createRadialGradient(-10,-10,2,0,0,34);
+g.addColorStop(0,"#fff");
+g.addColorStop(.15,color);
+g.addColorStop(1,"#101a42");
+ctx.fillStyle=g;
+ctx.beginPath();
+ctx.arc(0,0,34,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle="#ffffff88";
+ctx.stroke();
+}
+function orb(a,b){
+const g=ctx.createRadialGradient(-10,-12,2,0,0,40);
+g.addColorStop(0,a);
+g.addColorStop(.25,b);
+g.addColorStop(1,"#111");
+ctx.fillStyle=g;
+ctx.beginPath();
+ctx.arc(0,0,40,0,Math.PI*2);
+ctx.fill();
+}
+function ring(color,width,r){
+ctx.strokeStyle=color;
+ctx.lineWidth=width;
+ctx.beginPath();
+ctx.arc(0,0,r,0,Math.PI*2);
+ctx.stroke();
+}
+function polygon(n,r,color){
+ctx.fillStyle=color;
+ctx.beginPath();
+for(let i=0;i<n;i++){
+const a=-Math.PI/2+i*Math.PI*2/n;
+ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+}
+ctx.closePath();
+ctx.fill();
+}
+function starShape(color){
+ctx.fillStyle=color;
+ctx.beginPath();
+for(let i=0;i<10;i++){
+const a=-Math.PI/2+i*Math.PI/5;
+const r= i%2 ? 18 : 42;
+ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+}
+ctx.closePath();
+ctx.fill();
+}
+function sunShape(core,ray){
+ctx.fillStyle=core;
+ctx.beginPath();
+ctx.arc(0,0,29,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle=ray;
+ctx.lineWidth=5;
+for(let i=0;i<12;i++){
+const a=i*Math.PI/6;
+ctx.beginPath();
+ctx.moveTo(Math.cos(a)*34,Math.sin(a)*34);
+ctx.lineTo(Math.cos(a)*45,Math.sin(a)*45);
+ctx.stroke();
+}
+}
+
+/* =========================================================
+ROPE
+========================================================= */
+function drawRope(){
+ctx.strokeStyle= yoyo.tension>70 ? "#ff58a8" : "#e9efff";
+ctx.lineWidth=1.5+yoyo.tension*.02;
+ctx.beginPath();
+ctx.moveTo(anchor.x,anchor.y);
+ctx.lineTo(yoyo.x,yoyo.y);
+ctx.stroke();
+
+ctx.fillStyle="#d8c2a7";
+ctx.fillRect(anchor.x-18,anchor.y-7,36,6);
+ctx.fillRect(anchor.x-3,anchor.y-7,6,17);
+}
+
+/* =========================================================
+UI
+========================================================= */
+function refreshUI(){
+state.textContent=yoyo.state;
+rpm.textContent=Math.round(Math.abs(yoyo.spin)*1.8)+" RPM";
+speed.textContent=Math.round(Math.hypot(yoyo.vx,yoyo.vy)*10)/10;
+tension.textContent=Math.round(yoyo.tension)+"%";
+score.textContent=S.score.toLocaleString();
+combo.textContent="0";
+coins.textContent=S.coins.toLocaleString()+" 🪙";
+power.style.width=yoyo.power+"%";
+tensionBar.style.width=yoyo.tension+"%";
+spinBar.style.width=Math.min(100,Math.abs(yoyo.spin)/5)+"%";
+}
+
+/* =========================================================
+SHOP
+========================================================= */
+let shopMode="bg";
+function renderShop(){
+const grid=document.getElementById("shopGrid");
+grid.innerHTML="";
+shopCoins.textContent=S.coins.toLocaleString();
+
+if(shopMode==="fx"){
+for(const id of S.effects){
+if(id==="time") continue;
+const e=effects[id];
+const d=document.createElement("div");
+d.className="item";
+d.innerHTML=`
+<div class="preview">${e[1]}</div>
+<h3>${e[0]}</h3>
+<p>${e[2]} · ${e[3]}</p>
+`;
+const b=document.createElement("button");
+b.textContent= S.effect===id ? "착용 중" : "착용";
+b.onclick=()=>{
+S.effect=id;
+save();
+renderShop();
+refreshUI();
+};
+d.appendChild(b);
+grid.appendChild(d);
+}
+return;
+}
+
+const data= shopMode==="bg" ? backgrounds : skins;
+for(const id in data){
+const d=data[id];
+const owned= shopMode==="bg" ? S.backgrounds.includes(id) : S.skins.includes(id);
+const current= shopMode==="bg" ? S.background===id : S.skin===id;
+
+const el=document.createElement("div");
+el.className="item";
+el.innerHTML=`
+<div class="preview">${d[2]||d[3]}</div>
+<h3>${d[0]}</h3>
+<p>${ d[1]===0 ? "기본" : d[1].toLocaleString()+" 🪙" }</p>
+`;
+
+const b=document.createElement("button");
+if(owned){
+b.textContent= current ? "착용 중" : "착용";
+b.onclick=()=>{
+if(shopMode==="bg") S.background=id;
+else S.skin=id;
+save();
+renderShop();
+};
+}else{
+b.textContent= d[1].toLocaleString()+" 🪙 구매";
+b.onclick=()=>{
+if(S.coins<d[1]){
+msg("🪙 코인이 부족해!");
+return;
+}
+S.coins-=d[1];
+if(shopMode==="bg"){
+S.backgrounds.push(id);
+S.background=id;
+}else{
+S.skins.push(id);
+S.skin=id;
+}
+save();
+renderShop();
+refreshUI();
+msg("✨ "+d[0]+" 해금!");
+};
+}
+el.appendChild(b);
+grid.appendChild(el);
+}
+}
+
+/* =========================================================
+LIMITED SHOP
+========================================================= */
+function renderLimitedShop(){
+const grid=document.getElementById("limitedGrid");
+grid.innerHTML="";
+limitedCoins.textContent=S.coins.toLocaleString();
+
+const items=[
+{ kind:"effect", id:"time", name:"TIME BREAK", icon:"⏳", price:18000,
+desc:"1초마다 모래알이 떨어지고, 움직이면 시간의 모래가 흩날림" },
+{ kind:"skin", id:"clock", name:"CLOCK YOYO", icon:"🕰️", price:200000,
+desc:"요요 회전 속도에 따라 분침이 빨라지고, 분침 한 바퀴마다 시침이 움직임" }
+];
+
+for(const item of items){
+const owned= item.kind==="effect" ? S.effects.includes(item.id) : S.skins.includes(item.id);
+const equipped= item.kind==="effect" ? S.effect===item.id : S.skin===item.id;
+
+const d=document.createElement("div");
+d.className="item";
+d.innerHTML=`
+<div class="preview" style="font-size:42px">${item.icon}</div>
+<h3>${item.name}</h3>
+<p>${item.desc}</p>
+<p><b>${item.price.toLocaleString()} 🪙</b></p>
+`;
+
+const b=document.createElement("button");
+if(owned){
+b.textContent= equipped ? "착용 중" : "착용";
+b.onclick=()=>{
+if(item.kind==="effect") S.effect=item.id;
+else S.skin=item.id;
+save();
+refreshUI();
+renderLimitedShop();
+};
+}else{
+b.textContent= item.price.toLocaleString()+" 🪙 구매";
+b.onclick=()=>{
+if(S.coins<item.price){
+msg("🪙 코인이 부족해!");
+return;
+}
+S.coins-=item.price;
+if(item.kind==="effect"){
+S.effects.push(item.id);
+S.effect=item.id;
+}else{
+S.skins.push(item.id);
+S.skin=item.id;
+}
+save();
+refreshUI();
+renderLimitedShop();
+msg("✨ "+item.name+" 해금!");
+};
+}
+d.appendChild(b);
+grid.appendChild(d);
+}
+}
+
+/* =========================================================
+DEVELOPER
+========================================================= */
+let developerUnlocked=false;
+
+function giveCoins(n){
+S.coins+=n;
+save();
+refreshUI();
+msg("🪙 +"+n.toLocaleString());
+}
+function unlockAllEffects(){
+S.effects=Object.keys(effects);
+S.effect="creator";
+save();
+renderShop();
+refreshUI();
+msg("✨ ALL EFFECTS!");
+}
+function unlockAllBackgrounds(){
+S.backgrounds=Object.keys(backgrounds);
+S.background="transcend";
+save();
+renderShop();
+refreshUI();
+msg("🌌 ALL BACKGROUNDS!");
+}
+function unlockAllSkins(){
+S.skins=Object.keys(skins);
+S.skin="god";
+save();
+renderShop();
+refreshUI();
+msg("🪀 ALL YOYOS!");
+}
+function unlockEverything(){
+S.effects=Object.keys(effects);
+S.backgrounds=Object.keys(backgrounds);
+S.skins=Object.keys(skins);
+S.effect="creator";
+S.background="transcend";
+S.skin="god";
+S.coins=999999999;
+S.score=999999999;
+save();
+refreshUI();
+renderShop();
+msg("👑 EVERYTHING UNLOCKED!");
+}
+function lockDeveloper(){
+developerUnlocked=false;
+devBtn.style.display="none";
+devModal.style.display="none";
+msg("🔒 DEV LOCKED");
+}
+
+/* =========================================================
+GACHA
+========================================================= */
+function randomEffect(){
+let total=0;
+for(const x of pool) total+=x[1];
+let r=Math.random()*total;
+for(const [id,w] of pool){
+r-=w;
+if(r<=0) return id;
+}
+return "fire";
+}
+
+rollBtn.onclick=()=>{
+if(S.coins<500){
+gachaResult.textContent="🪙 코인이 부족해!";
+return;
+}
+S.coins-=500;
+capsule.classList.add("spin");
+gachaResult.textContent="🎰 등급 판정 중...";
+
+setTimeout(()=>{
+const id=randomEffect();
+const e=effects[id];
+capsule.classList.remove("spin");
+capsule.textContent=e[1];
+
+if(S.effects.includes(id)){
+S.coins+=100;
+gachaResult.innerHTML=`🔁 <b>${e[0]}</b><br>중복! 100 🪙 환급`;
+}else{
+S.effects.push(id);
+S.effect=id;
+gachaResult.innerHTML=`${e[1]} <b>${e[0]}</b><br>${e[3]} · ${e[2]} 획득!`;
+spawnBurst(W/2,H/2,30);
+msg(e[1]+" "+e[0]+"!");
+}
+save();
+refreshUI();
+},700);
+};
+
+/* =========================================================
+RESET
+========================================================= */
+resetBtn.onclick=()=>{ resetModal.style.display="grid"; };
+cancelReset.onclick=()=>{ resetModal.style.display="none"; };
+confirmReset.onclick=()=>{
+localStorage.removeItem(SAVE_KEY);
+S={...defaultState};
+developerUnlocked=false;
+devBtn.style.display="none";
+resetModal.style.display="none";
+resetYoyo();
+save();
+refreshUI();
+msg("🔄 계정 초기화 완료!");
+};
+
+/* =========================================================
+BUTTONS
+========================================================= */
+shopBtn.onclick=()=>{ renderShop(); shopModal.style.display="grid"; };
+shopClose.onclick=()=>{ shopModal.style.display="none"; };
+
+bgTab.onclick=()=>{
+shopMode="bg";
+bgTab.classList.add("active");
+skinTab.classList.remove("active");
+fxTab.classList.remove("active");
+renderShop();
+};
+skinTab.onclick=()=>{
+shopMode="skin";
+skinTab.classList.add("active");
+bgTab.classList.remove("active");
+fxTab.classList.remove("active");
+renderShop();
+};
+fxTab.onclick=()=>{
+shopMode="fx";
+fxTab.classList.add("active");
+bgTab.classList.remove("active");
+skinTab.classList.remove("active");
+renderShop();
+};
+
+limitedBtn.onclick=()=>{ renderLimitedShop(); limitedModal.style.display="grid"; };
+limitedClose.onclick=()=>{ limitedModal.style.display="none"; };
+
+gachaBtn.onclick=()=>{ gachaModal.style.display="grid"; };
+gachaClose.onclick=()=>{ gachaModal.style.display="none"; };
+
+devBtn.onclick=()=>{ if(developerUnlocked) devModal.style.display="grid"; };
+devClose.onclick=()=>{ devModal.style.display="none"; };
+
+dailyBtn.onclick=()=>{
+const now=new Date();
+const today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+if(S.lastDaily===today){
+msg("⏰ 오늘 출석은 이미 받았어!");
+return;
+}
+S.coins+=300;
+S.lastDaily=today;
+S.daily=(S.daily||0)+1;
+save();
+refreshUI();
+msg("🎁 출석 완료! +300 🪙");
+};
+
+/* =========================================================
+GAME CODE
+========================================================= */
+codeBtn.onclick=()=>{
+codeModal.style.display="grid";
+gameCode.value="";
+codeResult.textContent="";
+setTimeout(()=>{ gameCode.focus(); },50);
+};
+codeClose.onclick=()=>{ codeModal.style.display="none"; };
+codeSubmit.onclick=checkCode;
+gameCode.addEventListener("keydown", e=>{ if(e.key==="Enter") checkCode(); });
+
+function checkCode(){
+const code=gameCode.value.trim().toLowerCase();
+
+if(code==="loltrick"){
+developerUnlocked=true;
+devBtn.style.display="block";
+codeResult.textContent="🛠️ 개발자 모드 해금!";
+codeResult.style.color="#6cffb0";
+msg("🛠️ DEVELOPER UNLOCKED!");
+setTimeout(()=>{ codeModal.style.display="none"; },800);
+return;
+}
+
+const codeRewards={ welcome:10000, time:20000 };
+if(Object.prototype.hasOwnProperty.call(codeRewards,code)){
+if(!Array.isArray(S.redeemedCodes)) S.redeemedCodes=[];
+if(S.redeemedCodes.includes(code)){
+codeResult.textContent="🔁 이미 사용한 코드야!";
+codeResult.style.color="#ffd166";
+return;
+}
+const reward=codeRewards[code];
+S.coins+=reward;
+S.redeemedCodes.push(code);
+save();
+refreshUI();
+if(code==="time"){
+codeResult.textContent="⏳ 한정 코드 TIME · +20,000 🪙";
+}else{
+codeResult.textContent="🎁 WELCOME · +10,000 🪙";
+}
+codeResult.style.color="#6cffb0";
+msg("💰 +"+reward.toLocaleString()+" 🪙");
+setTimeout(()=>{ codeModal.style.display="none"; },900);
+}else{
+codeResult.textContent="❌ 올바르지 않은 게임 코드야!";
+codeResult.style.color="#ff7d9c";
+}
+}
+
+/* =========================================================
+RESET YOYO
+========================================================= */
+function resetYoyo(){
+yoyo.x=anchor.x;
+yoyo.y=anchor.y+45;
+yoyo.vx=0; yoyo.vy=0;
+yoyo.spin=0;
+yoyo.rope=45;
+yoyo.tension=0;
+yoyo.state="READY";
+yoyo.power=0;
+particles.length=0;
+trail.length=0;
+timeBreak.active=false;
+timeBreak.phase=0;
+timeBreak.t=0;
+timeBreak.cooldown=0;
+timeBreak.triggered=false;
+}
+
+/* =========================================================
+KEYBOARD
+========================================================= */
+addEventListener("keydown", e=>{
+if(e.code==="Space" || e.key==="ArrowUp"){
+if(yoyo.state==="SLEEP" || yoyo.state==="STOPPED"){
+yoyo.state="RETURN";
+}
+}
+if(e.key.toLowerCase()==="r"){
+resetYoyo();
+}
+});
+
+/* =========================================================
+MESSAGE
+========================================================= */
+function msg(text){
+const el=document.getElementById("msg");
+el.textContent=text;
+el.classList.add("show");
+clearTimeout(msg.timer);
+msg.timer=setTimeout(()=>{ el.classList.remove("show"); },1200);
+}
+
+/* =========================================================
+TIME BREAK
+========================================================= */
+let timeBreak={ active:false, phase:0, t:0, cooldown:0, triggered:false };
+
+function startTimeBreak(){
+if(S.effect!=="time" || timeBreak.active || timeBreak.cooldown>0) return;
+/* TIME + CLOCK + 240RPM 조건 */
+if(S.skin!=="clock" || Math.abs(yoyo.spin)<240) return;
+timeBreak.active=true;
+timeBreak.phase=1;
+timeBreak.t=0;
+msg("⏳ TIME BREAK!");
+}
+
+function updateTimeBreak(dt){
+if(timeBreak.cooldown>0){
+timeBreak.cooldown=Math.max(0,timeBreak.cooldown-dt);
+}
+
+if(!timeBreak.active){
+/* 화면 RPM 기준으로 240 RPM 이상이 되려면 spin >= 133.34 */
+const displayRPM=Math.abs(yoyo.spin)*1.8;
+if(S.effect==="time" && S.skin==="clock" && displayRPM>=240 && timeBreak.cooldown<=0){
+startTimeBreak();
+}
+return;
+}
+
+timeBreak.t+=dt;
+
+if(timeBreak.phase===1 && timeBreak.t>=.42){
+timeBreak.phase=2;
+timeBreak.t=0;
+}else if(timeBreak.phase===2 && timeBreak.t>=.34){
+timeBreak.phase=3;
+timeBreak.t=0;
+}else if(timeBreak.phase===3 && timeBreak.t>=.52){
+timeBreak.active=false;
+timeBreak.phase=0;
+timeBreak.t=0;
+/* TIME BREAK은 10초마다 최대 1회 */
+timeBreak.cooldown=10.0;
+timeBreak.triggered=true;
+}
+
+if(Math.abs(yoyo.spin)<25 || yoyo.state==="READY"){
+timeBreak.triggered=false;
+}
+}
+
+function getTimeScale(){
+if(!timeBreak.active) return 1;
+if(timeBreak.phase===1){
+const p=Math.min(1,timeBreak.t/.42);
+return 1-p*.78;
+}
+if(timeBreak.phase===2) return .015;
+if(timeBreak.phase===3){
+const p=Math.min(1,timeBreak.t/.52);
+return .22+p*.78;
+}
+return 1;
+}
+
+function drawTimeBreakOverlay(){
+if(!timeBreak.active) return;
+
+let alpha=0;
+if(timeBreak.phase===1) alpha=Math.min(.18,timeBreak.t/.42*.18);
+else if(timeBreak.phase===2) alpha=.30;
+else if(timeBreak.phase===3) alpha=.30*(1-Math.min(1,timeBreak.t/.52));
+
+ctx.save();
+ctx.globalAlpha=alpha;
+ctx.fillStyle="#c79b62";
+ctx.fillRect(0,0,W,H);
+
+const pulse=42+Math.sin((worldTime+timeBreak.t)*12)*8;
+ctx.globalAlpha=Math.min(.45,alpha+.08);
+ctx.strokeStyle="#f3d39a";
+ctx.lineWidth=2.5;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,pulse,0,Math.PI*2);
+ctx.stroke();
+
+if(timeBreak.phase===2){
+ctx.globalAlpha=.18;
+ctx.fillStyle="#fff3cf";
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,120,0,Math.PI*2);
+ctx.fill();
+ctx.globalAlpha=.65;
+ctx.strokeStyle="#f3d39a";
+ctx.lineWidth=3;
+ctx.beginPath();
+ctx.arc(yoyo.x,yoyo.y,78,0,Math.PI*2);
+ctx.stroke();
+}
+
+ctx.restore();
+}
+
+/* =========================================================
+MOBILE MORE
+========================================================= */
+const moreBtn=document.getElementById("moreBtn");
+const moreClose=document.getElementById("moreClose");
+const mobileMore=document.getElementById("mobileMore");
+const mobileStats=document.getElementById("mobileStats");
+const mobileButtons=document.getElementById("mobileButtons");
+let mobileMenuBuilt=false;
+
+/* 모바일에서는 기존 stats/buttons를 더보기 모달 안으로 실제 이동한다.
+따라서 모든 기존 onclick / event가 그대로 유지된다. */
+function buildMobileMenu(){
+if(innerWidth>600) return;
+if(mobileMenuBuilt) return;
+mobileStats.appendChild(document.getElementById("stats"));
+mobileButtons.appendChild(document.getElementById("buttons"));
+mobileMenuBuilt=true;
+}
+
+function openMobileMore(){
+buildMobileMenu();
+mobileMore.style.display="grid";
+document.body.classList.remove("mobile-menu-closed");
+refreshUI();
+}
+function closeMobileMore(){
+mobileMore.style.display="none";
+document.body.classList.add("mobile-menu-closed");
+}
+
+moreBtn.onclick=openMobileMore;
+moreClose.onclick=closeMobileMore;
+
+/* 바깥 배경을 눌러도 닫기 */
+mobileMore.addEventListener("click", e=>{
+if(e.target===mobileMore){ closeMobileMore(); }
+});
+
+/* 시작할 때 모바일 상태 설정 */
+function initMobileLayout(){
+if(innerWidth<=600){
+document.body.classList.add("mobile-menu-closed");
+buildMobileMenu();
+closeMobileMore();
+}else{
+document.body.classList.remove("mobile-menu-closed");
+}
+}
+
+addEventListener("resize", ()=>{
+/* 회전하거나 창 크기를 바꿀 때 모바일/PC 상태 재정리 */
+if(innerWidth<=600){
+document.body.classList.add("mobile-menu-closed");
+}else{
+document.body.classList.remove("mobile-menu-closed");
+/* PC로 돌아오면 실제 DOM을 원래 body에 복귀시킨다. */
+if(mobileMenuBuilt){
+document.body.appendChild(document.getElementById("stats"));
+document.body.appendChild(document.getElementById("buttons"));
+mobileMenuBuilt=false;
+}
+}
+});
+
+/* =========================================================
+MAIN LOOP
+========================================================= */
+let last=performance.now();
+let worldTime=0;
+
+function loop(now){
+const dt=Math.min(.033,Math.max(.001,(now-last)/1000));
+last=now;
+
+updateTimeBreak(dt);
+const timeScale=getTimeScale();
+const simDt=dt*timeScale;
+worldTime+=simDt;
+
+updatePhysics(simDt, dt);
+drawBackground();
+updateParticles(simDt);
+drawRope();
+drawEffects();
+drawYoyo();
+drawTimeBreakOverlay();
+refreshUI();
+
+requestAnimationFrame(loop);
+}
+
+/* =========================================================
+START
+========================================================= */
+resize();
+resetYoyo();
+refreshUI();
+initMobileLayout();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
